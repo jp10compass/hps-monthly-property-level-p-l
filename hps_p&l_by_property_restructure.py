@@ -1030,6 +1030,13 @@ def tool5_extract_unit_economics(gl_raw, expanded_accounts, account_section, dup
     if missing_cols:
         raise ValueError(f"GL file is missing required column(s): {', '.join(sorted(missing_cols))}")
 
+    # 2024 only: the GL posts some markups to the parent "Markup" account,
+    # which the 2024 Property-level P&L shows as "Markup - Other" instead.
+    # Rename those 2024 transactions so they match the P&L row. Limited to
+    # 2024 on purpose — later years have no parent "Markup" postings.
+    is_2024_markup = (gl["Account"] == "Markup") & (pd.to_datetime(gl["Date"], errors="coerce").dt.year == 2024)
+    gl.loc[is_2024_markup, "Account"] = "Markup - Other"
+
     gl_real = gl[
         gl["Type"].notna() & gl["Account"].notna() & (gl["Class"] == "SICB Management")
         & gl["Account"].isin(expanded_accounts)
