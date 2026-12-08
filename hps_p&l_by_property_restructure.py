@@ -750,6 +750,26 @@ def tool5_build_maintenance_data(gl_raw_list):
     return pd.concat(pieces, ignore_index=True).sort_values(["Accounting Period", "Account"]).reset_index(drop=True)
 
 
+TOOL5_MAINTENANCE_GROUP_COLUMNS = ["Accounting Period", "Account", "Department", "Class", "Class Type", "Billedback"]
+
+
+def tool5_build_maintenance_grouped(maintenance_df):
+    """Export 4 (Grouped — the default download). The row-by-row Maintenance,
+    Cleaning & Inventory data (tool5_build_maintenance_data) summed by
+    Accounting Period (month-end) + Account + Department + Class + Class Type +
+    Billedback. Department is the cleaned value (text after the first ':',
+    e.g. "Operations:R-M" -> "R-M"). Blank Department/Class are filled with ""
+    and grouped with dropna=False so no transaction's dollars are dropped —
+    the grouped Amount total always equals the row-by-row total."""
+    if maintenance_df.empty:
+        return pd.DataFrame(columns=TOOL5_MAINTENANCE_GROUP_COLUMNS + ["Amount"])
+    df = maintenance_df.copy()
+    df["Department"] = df["Department"].apply(tool5_default_department).fillna("")
+    df["Class"] = df["Class"].fillna("")
+    grouped = df.groupby(TOOL5_MAINTENANCE_GROUP_COLUMNS, as_index=False, dropna=False)["Amount"].sum()
+    return grouped.sort_values(["Accounting Period", "Account", "Department", "Class"]).reset_index(drop=True)
+
+
 TOOL5_CLEANING_LAUNDRY_ACCOUNTS = ["Subcontractor"]
 TOOL5_CLEANING_LAUNDRY_DEPARTMENT = "Cleaning-Laundry"
 
@@ -3711,12 +3731,19 @@ elif st.session_state.tool == "tool5":
 
     elif st.session_state.tool5_step == "fin_stmt_export":
 
-        st.subheader("Financial Statements")
-        st.caption(
-            "Sourced from the uploaded GL Transaction Detail files across all periods — filtered to Class = "
-            "SICB Management and restricted to real Income Statement accounts (Balance Sheet / vendor accounts "
-            "excluded). Amount is signed like a P&L (positive = revenue, negative = expense)."
-        )
+        import io
+        import zipfile
+
+        FS_PREVIEW_ROWS = 200
+
+        head_col, back_col = st.columns([5, 1])
+        with head_col:
+            st.subheader("Financial Statements")
+            st.caption("Built from the uploaded GL Transaction Detail across all periods. Pick a tab to preview and download, or grab everything at once.")
+        with back_col:
+            if st.button("← Back", use_container_width=True, key="tool5_fin_stmt_back"):
+                st.session_state.tool5_step = "choose_prep_path"
+                st.rerun()
 
         portfolio_raw_list = st.session_state.tool5_portfolio_raw_list
         gl_raw_list = st.session_state.tool5_gl_raw_list
@@ -3724,154 +3751,153 @@ elif st.session_state.tool == "tool5":
         with st.spinner("Building Financial Statements exports..."):
             grouped_df = tool5_build_financial_statements_grouped(gl_raw_list, portfolio_raw_list)
             detail_df = tool5_build_financial_statements_detail(gl_raw_list, portfolio_raw_list)
+            ota_df = tool5_build_ota_data(gl_raw_list)
+            maintenance_df = tool5_build_maintenance_data(gl_raw_list)
+            maintenance_grouped_df = tool5_build_maintenance_grouped(maintenance_df)
+            cleaning_laundry_df = tool5_build_cleaning_laundry_data(gl_raw_list)
 
-        st.divider()
+        fs_files = {
+            "hps_financial_statements_grouped.csv": grouped_df,
+            "hps_financial_statements_detail.csv": detail_df,
+            "hps_ota_data.csv": ota_df,
+            "hps_maintenance_cleaning_inventory_grouped.csv": maintenance_grouped_df,
+            "hps_maintenance_cleaning_inventory_data.csv": maintenance_df,
+            "hps_cleaning_laundry_data.csv": cleaning_laundry_df,
+        }
+        fs_csv = {name: tool5_export_financial_statements_csv(df) for name, df in fs_files.items()}
 
-        st.subheader("Export 1 — Grouped")
-        st.caption(
-            "One row per Accounting Period + Account + Department, summed Amount, plus a 'Net Income' row per "
-            "month taken directly from the Portfolio P&L's own Net Income line."
-        )
-        st.success(f"{len(grouped_df):,} rows.")
-        st.dataframe(grouped_df, use_container_width=True)
-        grouped_csv = tool5_export_financial_statements_csv(grouped_df)
+        zip_buffer = io.BytesIO()
+        with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+            for name, data in fs_csv.items():
+                zf.writestr(name, data)
+
         st.download_button(
-            label="Download Grouped (CSV)",
-            data=grouped_csv,
-            file_name="hps_financial_statements_grouped.csv",
-            mime="text/csv",
-            type="primary",
+            label=f"Download All ({len(fs_csv)} CSVs, ZIP)",
+            data=zip_buffer.getvalue(),
+            file_name="hps_financial_statements_exports.zip",
+            mime="application/zip",
             use_container_width=True,
-            key="tool5_fin_stmt_download_grouped",
+            key="tool5_fin_stmt_download_zip",
         )
 
-        st.divider()
+        def _fs_download(label, file_name, key, primary=True):
+            st.download_button(
+                label=label,
+                data=fs_csv[file_name],
+                file_name=file_name,
+                mime="text/csv",
+                type="primary" if primary else "secondary",
+                use_container_width=True,
+                key=key,
+            )
 
-        st.subheader("Export 2 — Full Transaction Detail")
-        st.caption("Same filtered transactions as Export 1, one row per raw GL transaction, every GL field retained, not grouped.")
-        st.success(f"{len(detail_df):,} rows.")
-        st.dataframe(detail_df, use_container_width=True)
-        detail_csv = tool5_export_financial_statements_csv(detail_df)
-        st.download_button(
-            label="Download Full Detail (CSV)",
-            data=detail_csv,
-            file_name="hps_financial_statements_detail.csv",
-            mime="text/csv",
-            type="primary",
-            use_container_width=True,
-            key="tool5_fin_stmt_download_detail",
-        )
+        def _fs_preview(df):
+            st.dataframe(df.head(FS_PREVIEW_ROWS), use_container_width=True)
+            if len(df) > FS_PREVIEW_ROWS:
+                st.caption(f"Showing the first {FS_PREVIEW_ROWS:,} of {len(df):,} rows — the CSV has everything.")
 
-        st.divider()
+        def _n_periods(df):
+            return df["Accounting Period"].nunique() if not df.empty else 0
 
-        st.subheader("Export 3 — OTA Data")
-        st.caption(
-            "Transaction-level detail for the OTA commission/fee accounts, filtered to Class = SICB "
-            "Management like the exports above. Amount keeps the GL's raw sign."
-        )
-        with st.expander(f"Accounts included ({len(TOOL5_OTA_ACCOUNTS)})"):
-            st.write(", ".join(f"`{a}`" for a in sorted(TOOL5_OTA_ACCOUNTS)))
+        def _n_accounts(df):
+            return df["Account"].nunique() if not df.empty else 0
 
-        ota_df = tool5_build_ota_data(gl_raw_list)
+        tab_grouped, tab_detail, tab_ota, tab_maint, tab_cl = st.tabs([
+            f"Grouped ({len(grouped_df):,})",
+            f"Detail ({len(detail_df):,})",
+            f"OTA ({len(ota_df):,})",
+            f"Maintenance ({len(maintenance_grouped_df):,})",
+            f"Cleaning-Laundry ({len(cleaning_laundry_df):,})",
+        ])
 
-        income_total = ota_df.loc[ota_df["Type"] == "Income", "Amount"].sum() if not ota_df.empty else 0.0
-        cost_total = ota_df.loc[ota_df["Type"] == "Cost", "Amount"].sum() if not ota_df.empty else 0.0
-        col1, col2, col3, col4 = st.columns(4)
-        col1.metric("Transactions", f"{len(ota_df):,}")
-        col2.metric("Distinct Channels", ota_df["Channel"].nunique() if not ota_df.empty else 0)
-        col3.metric("Income Total", f"${income_total:,.2f}")
-        col4.metric("Cost Total", f"${cost_total:,.2f}")
+        # ── Export 1 — Grouped ────────────────────────────────────────────────
+        with tab_grouped:
+            st.caption(
+                "One row per Accounting Period + Account + Department, summed Amount, plus a 'Net Income' row "
+                "per month taken from the Portfolio P&L. Signed like a P&L (positive = revenue, negative = expense)."
+            )
+            col1, col2, col3 = st.columns(3)
+            col1.metric("Rows", f"{len(grouped_df):,}")
+            col2.metric("Accounting Periods", _n_periods(grouped_df))
+            col3.metric("Accounts", _n_accounts(grouped_df))
+            _fs_download("Download Grouped CSV", "hps_financial_statements_grouped.csv", "tool5_fin_stmt_download_grouped")
+            _fs_preview(grouped_df)
 
-        st.dataframe(ota_df, use_container_width=True)
-        ota_csv = tool5_export_financial_statements_csv(ota_df)
-        st.download_button(
-            label="Download OTA Data (CSV)",
-            data=ota_csv,
-            file_name="hps_ota_data.csv",
-            mime="text/csv",
-            type="primary",
-            use_container_width=True,
-            key="tool5_fin_stmt_download_ota",
-        )
+        # ── Export 2 — Full Transaction Detail ────────────────────────────────
+        with tab_detail:
+            st.caption("Same transactions as Grouped, one row per raw GL transaction with every GL field kept.")
+            col1, col2, col3 = st.columns(3)
+            col1.metric("Transactions", f"{len(detail_df):,}")
+            col2.metric("Accounting Periods", _n_periods(detail_df))
+            col3.metric("Accounts", _n_accounts(detail_df))
+            _fs_download("Download Detail CSV", "hps_financial_statements_detail.csv", "tool5_fin_stmt_download_detail")
+            _fs_preview(detail_df)
 
-        st.divider()
+        # ── Export 3 — OTA Data ───────────────────────────────────────────────
+        with tab_ota:
+            st.caption("OTA commission/fee transactions, Class = SICB Management. Amount keeps the GL's raw sign.")
+            income_total = ota_df.loc[ota_df["Type"] == "Income", "Amount"].sum() if not ota_df.empty else 0.0
+            cost_total = ota_df.loc[ota_df["Type"] == "Cost", "Amount"].sum() if not ota_df.empty else 0.0
+            col1, col2, col3, col4 = st.columns(4)
+            col1.metric("Transactions", f"{len(ota_df):,}")
+            col2.metric("Channels", ota_df["Channel"].nunique() if not ota_df.empty else 0)
+            col3.metric("Income Total", f"${income_total:,.2f}")
+            col4.metric("Cost Total", f"${cost_total:,.2f}")
+            _fs_download("Download OTA CSV", "hps_ota_data.csv", "tool5_fin_stmt_download_ota")
+            _fs_preview(ota_df)
+            with st.expander("Details"):
+                st.write(f"**Accounts included ({len(TOOL5_OTA_ACCOUNTS)}):**")
+                st.write(", ".join(f"`{a}`" for a in sorted(TOOL5_OTA_ACCOUNTS)))
 
-        st.subheader("Export 4 — Maintenance, Cleaning & Inventory Data")
-        st.caption(
-            "Transaction-level detail for Maintenance, Cleaning, and Inventory accounts combined. Unlike "
-            "the exports above, every Class is included — Class Type and Billedback show the SICB "
-            "Management vs. Other split per row. Property/Owner/Property Owner Type are extracted by "
-            "splitting the GL's Name field on the first ':' (falling back to Class the same way when Name "
-            "has no colon, since owner-entity-class transactions carry Owner:Property in Class instead). "
-            "Amount keeps the GL's raw sign."
-        )
-        with st.expander(f"Accounts included ({len(TOOL5_MAINTENANCE_ACCOUNTS)})"):
-            st.write("**No Department restriction:**")
-            st.write(", ".join(f"`{a}`" for a in TOOL5_MAINTENANCE_ACCOUNTS_UNRESTRICTED))
-            allowed_depts_label = " or ".join(f"\"{d}\"" for d in sorted(TOOL5_MAINTENANCE_ALLOWED_DEPARTMENTS))
-            st.write(f"**Only when Department = {allowed_depts_label}:**")
-            st.write(", ".join(f"`{a}`" for a in TOOL5_MAINTENANCE_ACCOUNTS_RM_ONLY))
+        # ── Export 4 — Maintenance, Cleaning & Inventory ──────────────────────
+        with tab_maint:
+            st.caption(
+                "Maintenance, Cleaning & Inventory accounts across every Class. Grouped by Accounting Period + "
+                "Account + Department + Class + Class Type + Billedback, summed Amount. Amount keeps the GL's raw sign."
+            )
+            billed_back_total = maintenance_df.loc[maintenance_df["Billedback"] == "Y", "Amount"].sum() if not maintenance_df.empty else 0.0
+            not_billed_back_total = maintenance_df.loc[maintenance_df["Billedback"] == "N", "Amount"].sum() if not maintenance_df.empty else 0.0
+            col1, col2, col3, col4 = st.columns(4)
+            col1.metric("Transactions", f"{len(maintenance_df):,}")
+            col2.metric("Accounts", _n_accounts(maintenance_df))
+            col3.metric("Billed Back (Y)", f"${billed_back_total:,.2f}")
+            col4.metric("Not Billed Back (N)", f"${not_billed_back_total:,.2f}")
+            dl1, dl2 = st.columns(2)
+            with dl1:
+                _fs_download("Download Grouped CSV", "hps_maintenance_cleaning_inventory_grouped.csv", "tool5_fin_stmt_download_maintenance_grouped")
+            with dl2:
+                _fs_download("Download Row-by-Row CSV", "hps_maintenance_cleaning_inventory_data.csv", "tool5_fin_stmt_download_maintenance", primary=False)
+            _fs_preview(maintenance_grouped_df)
+            with st.expander("Details"):
+                st.write(
+                    "Grouped CSV uses the cleaned Department (e.g. \"R-M\"); the Row-by-Row CSV keeps the raw "
+                    "Department (e.g. \"Operations:R-M\") plus Source Name, Memo, Property, Owner, and Property Owner Type. "
+                    "Property/Owner come from Name split on the first ':', falling back to Class."
+                )
+                st.write("**No Department restriction:**")
+                st.write(", ".join(f"`{a}`" for a in TOOL5_MAINTENANCE_ACCOUNTS_UNRESTRICTED))
+                allowed_depts_label = " or ".join(f"\"{d}\"" for d in sorted(TOOL5_MAINTENANCE_ALLOWED_DEPARTMENTS))
+                st.write(f"**Only when Department = {allowed_depts_label}:**")
+                st.write(", ".join(f"`{a}`" for a in TOOL5_MAINTENANCE_ACCOUNTS_RM_ONLY))
 
-        maintenance_df = tool5_build_maintenance_data(gl_raw_list)
-
-        billed_back_total = maintenance_df.loc[maintenance_df["Billedback"] == "Y", "Amount"].sum() if not maintenance_df.empty else 0.0
-        not_billed_back_total = maintenance_df.loc[maintenance_df["Billedback"] == "N", "Amount"].sum() if not maintenance_df.empty else 0.0
-        col1, col2, col3, col4 = st.columns(4)
-        col1.metric("Transactions", f"{len(maintenance_df):,}")
-        col2.metric("Distinct Accounts", maintenance_df["Account"].nunique() if not maintenance_df.empty else 0)
-        col3.metric("Billed Back (Y) Total", f"${billed_back_total:,.2f}")
-        col4.metric("Billed Back (N) Total", f"${not_billed_back_total:,.2f}")
-
-        st.dataframe(maintenance_df, use_container_width=True)
-        maintenance_csv = tool5_export_financial_statements_csv(maintenance_df)
-        st.download_button(
-            label="Download Maintenance, Cleaning & Inventory Data (CSV)",
-            data=maintenance_csv,
-            file_name="hps_maintenance_cleaning_inventory_data.csv",
-            mime="text/csv",
-            type="primary",
-            use_container_width=True,
-            key="tool5_fin_stmt_download_maintenance",
-        )
-
-        st.divider()
-
-        st.subheader("Export 5 — Cleaning-Laundry Data")
-        st.caption(
-            "Transaction-level detail for the Subcontractor account, restricted to Department = "
-            "\"Cleaning-Laundry\". Like Maintenance Data, every Class is included — Class Type and "
-            "Billedback show the SICB Management vs. Other split per row. Amount keeps the GL's raw sign."
-        )
-        with st.expander(f"Accounts included ({len(TOOL5_CLEANING_LAUNDRY_ACCOUNTS)})"):
-            st.write(f"**Only when Department = \"{TOOL5_CLEANING_LAUNDRY_DEPARTMENT}\":**")
-            st.write(", ".join(f"`{a}`" for a in TOOL5_CLEANING_LAUNDRY_ACCOUNTS))
-
-        cleaning_laundry_df = tool5_build_cleaning_laundry_data(gl_raw_list)
-
-        cl_billed_back_total = cleaning_laundry_df.loc[cleaning_laundry_df["Billedback"] == "Y", "Amount"].sum() if not cleaning_laundry_df.empty else 0.0
-        cl_not_billed_back_total = cleaning_laundry_df.loc[cleaning_laundry_df["Billedback"] == "N", "Amount"].sum() if not cleaning_laundry_df.empty else 0.0
-        col1, col2, col3, col4 = st.columns(4)
-        col1.metric("Transactions", f"{len(cleaning_laundry_df):,}")
-        col2.metric("Distinct Accounts", cleaning_laundry_df["Account"].nunique() if not cleaning_laundry_df.empty else 0)
-        col3.metric("Billed Back (Y) Total", f"${cl_billed_back_total:,.2f}")
-        col4.metric("Billed Back (N) Total", f"${cl_not_billed_back_total:,.2f}")
-
-        st.dataframe(cleaning_laundry_df, use_container_width=True)
-        cleaning_laundry_csv = tool5_export_financial_statements_csv(cleaning_laundry_df)
-        st.download_button(
-            label="Download Cleaning-Laundry Data (CSV)",
-            data=cleaning_laundry_csv,
-            file_name="hps_cleaning_laundry_data.csv",
-            mime="text/csv",
-            type="primary",
-            use_container_width=True,
-            key="tool5_fin_stmt_download_cleaning_laundry",
-        )
-
-        st.divider()
-        if st.button("← Back", key="tool5_fin_stmt_back"):
-            st.session_state.tool5_step = "choose_prep_path"
-            st.rerun()
+        # ── Export 5 — Cleaning-Laundry ───────────────────────────────────────
+        with tab_cl:
+            st.caption(
+                f"Subcontractor transactions with Department = \"{TOOL5_CLEANING_LAUNDRY_DEPARTMENT}\", across every Class. "
+                "Amount keeps the GL's raw sign."
+            )
+            cl_billed_back_total = cleaning_laundry_df.loc[cleaning_laundry_df["Billedback"] == "Y", "Amount"].sum() if not cleaning_laundry_df.empty else 0.0
+            cl_not_billed_back_total = cleaning_laundry_df.loc[cleaning_laundry_df["Billedback"] == "N", "Amount"].sum() if not cleaning_laundry_df.empty else 0.0
+            col1, col2, col3, col4 = st.columns(4)
+            col1.metric("Transactions", f"{len(cleaning_laundry_df):,}")
+            col2.metric("Accounts", _n_accounts(cleaning_laundry_df))
+            col3.metric("Billed Back (Y)", f"${cl_billed_back_total:,.2f}")
+            col4.metric("Not Billed Back (N)", f"${cl_not_billed_back_total:,.2f}")
+            _fs_download("Download Cleaning-Laundry CSV", "hps_cleaning_laundry_data.csv", "tool5_fin_stmt_download_cleaning_laundry")
+            _fs_preview(cleaning_laundry_df)
+            with st.expander("Details"):
+                st.write(f"**Accounts included ({len(TOOL5_CLEANING_LAUNDRY_ACCOUNTS)}), only when Department = \"{TOOL5_CLEANING_LAUNDRY_DEPARTMENT}\":**")
+                st.write(", ".join(f"`{a}`" for a in TOOL5_CLEANING_LAUNDRY_ACCOUNTS))
 
     # ── STEP: UNIT ECONOMICS — DEPARTMENT CLEANUP ─────────────────────────────
 
