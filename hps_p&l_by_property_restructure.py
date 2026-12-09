@@ -770,51 +770,6 @@ def tool5_build_maintenance_grouped(maintenance_df):
     return grouped.sort_values(["Accounting Period", "Account", "Department", "Class"]).reset_index(drop=True)
 
 
-TOOL5_CLEANING_LAUNDRY_ACCOUNTS = ["Subcontractor"]
-TOOL5_CLEANING_LAUNDRY_DEPARTMENT = "Cleaning-Laundry"
-
-
-def tool5_build_cleaning_laundry_data(gl_raw_list):
-    """Export 5 — Cleaning-Laundry Data. Transaction-level detail for the
-    Subcontractor account, restricted to rows where the GL's raw Department is
-    literally "Cleaning-Laundry" (Subcontractor activity in any other
-    department is unrelated labor spend, not cleaning/laundry). Like
-    Maintenance Data, this is NOT restricted to Class == "SICB Management" —
-    every Class is included, with Class Type / Billedback derived per row the
-    same way. Amount keeps the GL's raw sign untouched."""
-    output_columns = ["Accounting Period", "Source Name", "Memo", "Account", "Department", "Class", "Class Type", "Billedback", "Amount"]
-
-    pieces = []
-    for gl_raw in gl_raw_list:
-        gl = gl_raw.copy()
-        gl.columns = gl.columns.astype(str).str.strip()
-        required_cols = {"Type", "Account", "Class", "Amount", "Date"}
-        missing_cols = required_cols - set(gl.columns)
-        if missing_cols:
-            raise ValueError(f"GL file is missing required column(s): {', '.join(sorted(missing_cols))}")
-        for col in ["Department", "Source Name", "Memo"]:
-            if col not in gl.columns:
-                gl[col] = pd.NA
-
-        real = gl[
-            gl["Type"].notna() & gl["Account"].notna()
-            & gl["Account"].isin(TOOL5_CLEANING_LAUNDRY_ACCOUNTS)
-            & (gl["Department"].astype(str).str.strip() == TOOL5_CLEANING_LAUNDRY_DEPARTMENT)
-        ].copy()
-        if real.empty:
-            continue
-
-        real["Accounting Period"] = (pd.to_datetime(real["Date"], errors="coerce") + pd.offsets.MonthEnd(0)).dt.date
-        real["Class Type"] = real["Class"].where(real["Class"] == "SICB Management", "Other")
-        real["Billedback"] = real["Class Type"].map({"SICB Management": "N"}).fillna("Y")
-        real["Amount"] = pd.to_numeric(real["Amount"], errors="coerce")
-        pieces.append(real[output_columns])
-
-    if not pieces:
-        return pd.DataFrame(columns=output_columns)
-    return pd.concat(pieces, ignore_index=True).sort_values(["Accounting Period", "Account"]).reset_index(drop=True)
-
-
 def tool5_attach(base_df, source_df, value_col, dup_accounts):
     """Left-merge value_col from source_df onto base_df, keyed by Account for
     accounts that are unambiguous, and by (Account, Section) for accounts that
@@ -3754,7 +3709,6 @@ elif st.session_state.tool == "tool5":
             ota_df = tool5_build_ota_data(gl_raw_list)
             maintenance_df = tool5_build_maintenance_data(gl_raw_list)
             maintenance_grouped_df = tool5_build_maintenance_grouped(maintenance_df)
-            cleaning_laundry_df = tool5_build_cleaning_laundry_data(gl_raw_list)
 
         fs_files = {
             "hps_financial_statements_grouped.csv": grouped_df,
@@ -3762,7 +3716,6 @@ elif st.session_state.tool == "tool5":
             "hps_ota_data.csv": ota_df,
             "hps_maintenance_cleaning_inventory_grouped.csv": maintenance_grouped_df,
             "hps_maintenance_cleaning_inventory_data.csv": maintenance_df,
-            "hps_cleaning_laundry_data.csv": cleaning_laundry_df,
         }
         fs_csv = {name: tool5_export_financial_statements_csv(df) for name, df in fs_files.items()}
 
@@ -3802,19 +3755,19 @@ elif st.session_state.tool == "tool5":
         def _n_accounts(df):
             return df["Account"].nunique() if not df.empty else 0
 
-        tab_grouped, tab_detail, tab_ota, tab_maint, tab_cl = st.tabs([
-            f"Grouped ({len(grouped_df):,})",
-            f"Detail ({len(detail_df):,})",
-            f"OTA ({len(ota_df):,})",
-            f"Maintenance ({len(maintenance_grouped_df):,})",
-            f"Cleaning-Laundry ({len(cleaning_laundry_df):,})",
+        tab_grouped, tab_detail, tab_ota, tab_maint = st.tabs([
+            f"Grouped Financial Data ({len(grouped_df):,})",
+            f"Detailed Financial Data ({len(detail_df):,})",
+            f"OTA P&L Data ({len(ota_df):,})",
+            f"Maintenance, Cleaning & Supplies ({len(maintenance_grouped_df):,})",
         ])
 
         # ── Export 1 — Grouped ────────────────────────────────────────────────
         with tab_grouped:
             st.caption(
-                "One row per Accounting Period + Account + Department, summed Amount, plus a 'Net Income' row "
-                "per month taken from the Portfolio P&L. Signed like a P&L (positive = revenue, negative = expense)."
+                "Your P&L, one line per account per month (split by department). Money in is positive, money out "
+                "is negative. Each month also has a Net Income line taken straight from the P&L report. "
+                "This data feeds the financial statements model."
             )
             col1, col2, col3 = st.columns(3)
             col1.metric("Rows", f"{len(grouped_df):,}")
@@ -3825,7 +3778,10 @@ elif st.session_state.tool == "tool5":
 
         # ── Export 2 — Full Transaction Detail ────────────────────────────────
         with tab_detail:
-            st.caption("Same transactions as Grouped, one row per raw GL transaction with every GL field kept.")
+            st.caption(
+                "Every transaction behind the Grouped Financial Data, one per line, with all the original GL "
+                "columns. Use this to analyze the financials in detail."
+            )
             col1, col2, col3 = st.columns(3)
             col1.metric("Transactions", f"{len(detail_df):,}")
             col2.metric("Accounting Periods", _n_periods(detail_df))
@@ -3835,7 +3791,11 @@ elif st.session_state.tool == "tool5":
 
         # ── Export 3 — OTA Data ───────────────────────────────────────────────
         with tab_ota:
-            st.caption("OTA commission/fee transactions, Class = SICB Management. Amount keeps the GL's raw sign.")
+            st.caption(
+                "Commissions (income) and fees (costs) from booking sites (Airbnb, VRBO, Booking.com, Expedia, "
+                "Rentals United). Income is what they pay us, Cost is what we pay them. "
+                "This data feeds the financial statements model."
+            )
             income_total = ota_df.loc[ota_df["Type"] == "Income", "Amount"].sum() if not ota_df.empty else 0.0
             cost_total = ota_df.loc[ota_df["Type"] == "Cost", "Amount"].sum() if not ota_df.empty else 0.0
             col1, col2, col3, col4 = st.columns(4)
@@ -3852,8 +3812,9 @@ elif st.session_state.tool == "tool5":
         # ── Export 4 — Maintenance, Cleaning & Inventory ──────────────────────
         with tab_maint:
             st.caption(
-                "Maintenance, Cleaning & Inventory accounts across every Class. Grouped by Accounting Period + "
-                "Account + Department + Class + Class Type + Billedback, summed Amount. Amount keeps the GL's raw sign."
+                "Spending on repairs, cleaning, and supplies, added up by month, account, department and class. "
+                "'Billed back' = Y means the cost was charged to an owner; N means the company paid it. "
+                "This data feeds the financial statements model."
             )
             billed_back_total = maintenance_df.loc[maintenance_df["Billedback"] == "Y", "Amount"].sum() if not maintenance_df.empty else 0.0
             not_billed_back_total = maintenance_df.loc[maintenance_df["Billedback"] == "N", "Amount"].sum() if not maintenance_df.empty else 0.0
@@ -3879,25 +3840,6 @@ elif st.session_state.tool == "tool5":
                 allowed_depts_label = " or ".join(f"\"{d}\"" for d in sorted(TOOL5_MAINTENANCE_ALLOWED_DEPARTMENTS))
                 st.write(f"**Only when Department = {allowed_depts_label}:**")
                 st.write(", ".join(f"`{a}`" for a in TOOL5_MAINTENANCE_ACCOUNTS_RM_ONLY))
-
-        # ── Export 5 — Cleaning-Laundry ───────────────────────────────────────
-        with tab_cl:
-            st.caption(
-                f"Subcontractor transactions with Department = \"{TOOL5_CLEANING_LAUNDRY_DEPARTMENT}\", across every Class. "
-                "Amount keeps the GL's raw sign."
-            )
-            cl_billed_back_total = cleaning_laundry_df.loc[cleaning_laundry_df["Billedback"] == "Y", "Amount"].sum() if not cleaning_laundry_df.empty else 0.0
-            cl_not_billed_back_total = cleaning_laundry_df.loc[cleaning_laundry_df["Billedback"] == "N", "Amount"].sum() if not cleaning_laundry_df.empty else 0.0
-            col1, col2, col3, col4 = st.columns(4)
-            col1.metric("Transactions", f"{len(cleaning_laundry_df):,}")
-            col2.metric("Accounts", _n_accounts(cleaning_laundry_df))
-            col3.metric("Billed Back (Y)", f"${cl_billed_back_total:,.2f}")
-            col4.metric("Not Billed Back (N)", f"${cl_not_billed_back_total:,.2f}")
-            _fs_download("Download Cleaning-Laundry CSV", "hps_cleaning_laundry_data.csv", "tool5_fin_stmt_download_cleaning_laundry")
-            _fs_preview(cleaning_laundry_df)
-            with st.expander("Details"):
-                st.write(f"**Accounts included ({len(TOOL5_CLEANING_LAUNDRY_ACCOUNTS)}), only when Department = \"{TOOL5_CLEANING_LAUNDRY_DEPARTMENT}\":**")
-                st.write(", ".join(f"`{a}`" for a in TOOL5_CLEANING_LAUNDRY_ACCOUNTS))
 
     # ── STEP: UNIT ECONOMICS — DEPARTMENT CLEANUP ─────────────────────────────
 
