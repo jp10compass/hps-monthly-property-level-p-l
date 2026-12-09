@@ -3258,38 +3258,210 @@ elif st.session_state.tool == "tool4":
 
 elif st.session_state.tool == "tool5":
 
-    st.title("Final Property Level P&L")
-    if st.button("← Back to Menu", key="back_tool5"):
-        go_home()
-        st.rerun()
+    # ── TOOL 5 LOOK & FEEL (same design language as the main page) ────────────
 
-    st.divider()
+    T5_ACCENT = "#0F766E"        # button fill
+    T5_ACCENT_HOVER = "#115E59"
+    T5_ACCENT_TEXT = "#0D9488"   # readable as text on light and dark
+
+    st.markdown(
+        f"""
+        <style>
+        .block-container {{ max-width: 1180px; padding-top: 2.25rem; padding-bottom: 4rem; }}
+
+        /* Buttons */
+        [data-testid="stBaseButton-primary"] {{
+            background: {T5_ACCENT}; border-color: {T5_ACCENT}; color: #fff; border-radius: 9px; font-weight: 600;
+        }}
+        [data-testid="stBaseButton-primary"]:hover, [data-testid="stBaseButton-primary"]:focus:not(:active) {{
+            background: {T5_ACCENT_HOVER}; border-color: {T5_ACCENT_HOVER}; color: #fff;
+        }}
+        [data-testid="stBaseButton-primary"]:disabled {{ background: rgba(128,128,128,0.18); border-color: transparent; color: rgba(128,128,128,0.9); }}
+        [data-testid="stBaseButton-secondary"] {{ border-radius: 9px; }}
+        [data-testid="stBaseButton-secondary"]:hover {{ border-color: {T5_ACCENT_TEXT}; color: {T5_ACCENT_TEXT}; }}
+        [data-testid="stBaseButton-tertiary"]:hover {{ color: {T5_ACCENT_TEXT}; }}
+
+        /* Tabs, tags, toggles in teal instead of the default red */
+        .stTabs [data-baseweb="tab-highlight"] {{ background-color: {T5_ACCENT_TEXT}; }}
+        .stTabs [aria-selected="true"] p {{ color: {T5_ACCENT_TEXT}; font-weight: 600; }}
+        [data-baseweb="tag"] {{ background-color: {T5_ACCENT} !important; }}
+        [data-testid="stCheckbox"] label[data-baseweb="checkbox"] input:checked + div {{ background-color: {T5_ACCENT} !important; }}
+
+        /* Bordered metrics */
+        [data-testid="stMetric"] {{ border-radius: 12px; }}
+
+        /* Header: stepper + title */
+        .t5-stepper {{ display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0.6rem 0 1.9rem 0; }}
+        .t5-stage {{ display: flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; font-weight: 600; opacity: 0.45; white-space: nowrap; }}
+        .t5-dot {{
+            width: 22px; height: 22px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+            font-size: 0.72rem; font-weight: 700; border: 1.5px solid rgba(128,128,128,0.55);
+        }}
+        .t5-stage.done {{ opacity: 0.85; }}
+        .t5-stage.done .t5-dot {{ background: rgba(13,148,136,0.15); color: {T5_ACCENT_TEXT}; border-color: transparent; }}
+        .t5-stage.current {{ opacity: 1; color: {T5_ACCENT_TEXT}; }}
+        .t5-stage.current .t5-dot {{ background: {T5_ACCENT}; color: #fff; border-color: {T5_ACCENT}; }}
+        .t5-line {{ flex: 1 1 24px; min-width: 14px; max-width: 64px; height: 1.5px; background: rgba(128,128,128,0.3); }}
+        .t5-line.done {{ background: {T5_ACCENT_TEXT}; }}
+        .t5-eyebrow {{ font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: {T5_ACCENT_TEXT}; margin-bottom: 0.3rem; }}
+        .t5-title {{ font-size: 1.85rem; font-weight: 700; line-height: 1.2; margin: 0 0 0.45rem 0; }}
+        .t5-subtitle {{ font-size: 1rem; line-height: 1.55; opacity: 0.68; max-width: 760px; margin: 0 0 1.6rem 0; }}
+        .t5-actions-gap {{ height: 1px; background: rgba(128,128,128,0.18); margin: 1.75rem 0 1rem 0; }}
+
+        /* Cards */
+        [class*="st-key-t5card"] {{
+            padding: 1.25rem 1.35rem; border: 1px solid rgba(128,128,128,0.22); border-radius: 14px;
+            box-shadow: 0 1px 2px rgba(16,24,40,0.04);
+        }}
+        .st-key-t5_cards_row [data-testid="stHorizontalBlock"] {{ align-items: stretch; }}
+        .st-key-t5_cards_row [data-testid="stColumn"] > div {{ height: 100%; }}
+        .st-key-t5_cards_row [class*="st-key-t5card"] {{
+            height: 100%; display: flex; flex-direction: column;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+        }}
+        .st-key-t5_cards_row [class*="st-key-t5card"]:hover {{
+            border-color: {T5_ACCENT_TEXT}; box-shadow: 0 8px 24px rgba(13,148,136,0.14); transform: translateY(-2px);
+        }}
+        .st-key-t5_cards_row [class*="st-key-t5card"] .stButton {{ margin-top: auto; }}
+        .t5-icon {{
+            width: 42px; height: 42px; border-radius: 11px; display: flex; align-items: center; justify-content: center;
+            background: rgba(13,148,136,0.14); color: {T5_ACCENT_TEXT}; margin-bottom: 0.9rem;
+        }}
+        .t5-ms {{
+            font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal; font-size: 1.45rem; line-height: 1;
+            letter-spacing: normal; text-transform: none; white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased;
+            font-feature-settings: "liga"; font-variation-settings: "FILL" 0, "wght" 500;
+        }}
+        .t5-card-title {{ font-size: 1.12rem; font-weight: 650; margin: 0 0 0.35rem 0; }}
+        .t5-card-desc {{ font-size: 0.93rem; line-height: 1.5; opacity: 0.72; margin: 0 0 1.2rem 0; }}
+        .t5-section {{ font-size: 0.78rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; opacity: 0.6; margin: 0 0 0.6rem 0; }}
+
+        /* Pills */
+        .t5-pill {{ display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.12rem 0.55rem; border-radius: 999px; margin-bottom: 0.8rem; }}
+        .t5-pill.ok {{ background: rgba(13,148,136,0.15); color: {T5_ACCENT_TEXT}; }}
+        .t5-pill.warn {{ background: rgba(217,119,6,0.15); color: #D97706; }}
+        .t5-pill.idle {{ border: 1px solid rgba(128,128,128,0.4); opacity: 0.75; }}
+        .t5-pill.tag {{ background: rgba(13,148,136,0.14); opacity: 0.9; }}
+        .t5-period-head {{ display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.4rem; }}
+        .t5-period-head .t5-pill {{ margin: 0; }}
+        .t5-period-title {{ font-size: 1.05rem; font-weight: 650; }}
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    T5_STAGES = ["Upload", "Check", "Choose", "Prepare", "Download"]
+    T5_STEP_STAGE = {
+        "upload": 0, "reconcile": 1, "choose_prep_path": 2,
+        "prep_department": 3, "merge_properties": 3, "typo_fix": 3, "net_income_check": 3,
+        "prep_export": 4, "fin_stmt_export": 4,
+    }
+    T5_STEP_PATH = {
+        "prep_department": "Property Level P&L", "merge_properties": "Property Level P&L", "typo_fix": "Property Level P&L",
+        "net_income_check": "Property Level P&L", "prep_export": "Property Level P&L",
+        "fin_stmt_export": "Financial Statements",
+    }
+
+    def t5_reset_all():
+        """Start Tool 5 over from the upload step, clearing everything it holds."""
+        st.session_state.tool5_step = "upload"
+        st.session_state.tool5_recon_df = pd.DataFrame()
+        st.session_state.tool5_extra_gl_df = pd.DataFrame()
+        st.session_state.tool5_portfolio_raw_list = []
+        st.session_state.tool5_property_raw_list = []
+        st.session_state.tool5_gl_raw_list = []
+        st.session_state.tool5_unit_econ_raw_df = pd.DataFrame()
+        st.session_state.tool5_dept_remap = None
+        st.session_state.tool5_unit_econ_df = pd.DataFrame()
+        st.session_state.tool5_property_merges = []
+        st.session_state.tool5_typo_overrides = {}
+        st.session_state.tool5_net_income_check_df = pd.DataFrame()
+        for k in [k for k in st.session_state if k.startswith("tool5_dept_input_")]:
+            del st.session_state[k]
+
+    def t5_header(title, subtitle, part=None):
+        """Same header on every Tool 5 screen: back link, progress stepper, eyebrow, title, one plain sentence."""
+        if st.button("All tools", icon=":material/arrow_back:", type="tertiary", key="back_tool5"):
+            go_home()
+            st.rerun()
+
+        current = T5_STEP_STAGE.get(st.session_state.tool5_step, 0)
+        parts = []
+        for i, name in enumerate(T5_STAGES):
+            state = "done" if i < current else ("current" if i == current else "")
+            dot = "✓" if i < current else str(i + 1)
+            if i:
+                parts.append(f'<div class="t5-line {"done" if i <= current else ""}"></div>')
+            parts.append(f'<div class="t5-stage {state}"><span class="t5-dot">{dot}</span>{name}</div>')
+        st.markdown(f'<div class="t5-stepper">{"".join(parts)}</div>', unsafe_allow_html=True)
+
+        eyebrow = T5_STEP_PATH.get(st.session_state.tool5_step, "Final Property Level P&L")
+        if part:
+            eyebrow += f" · Part {part} of 4"
+        st.markdown(
+            f'<div class="t5-eyebrow">{eyebrow}</div>'
+            f'<div class="t5-title">{title}</div>'
+            f'<div class="t5-subtitle">{subtitle}</div>',
+            unsafe_allow_html=True,
+        )
+
+    def t5_actions():
+        """Bottom action bar: [Back] [Start over] [Primary]. Returns the 3 columns."""
+        st.markdown('<div class="t5-actions-gap"></div>', unsafe_allow_html=True)
+        return st.columns([1, 1, 1], vertical_alignment="center")
+
+    T5_PREVIEW_ROWS = 200
 
     # ── STEP: UPLOAD ──────────────────────────────────────────────────────────
 
     if st.session_state.tool5_step == "upload":
 
-        st.subheader("Step 1 — 3-Way Reconciliation")
-        st.caption(
-            "Upload the Portfolio-level P&L, Property-level P&L, and GL transaction detail for each period "
-            "(e.g. one period per year, up to 3). Period 1 is required; Periods 2 and 3 are optional. Each "
-            "period's 3 files are reconciled against each other independently, then combined for the unit "
-            "economics extraction and export."
+        t5_header(
+            "Upload your files",
+            "Add the 3 reports for each period (usually one period per year). Period 1 is required. "
+            "Add Periods 2 and 3 only if you want more years.",
         )
+
+        T5_UPLOAD_SLOTS = [
+            ("portfolio", "Portfolio P&L", "The company-wide P&L report (Excel)."),
+            ("property", "Property P&L", "The P&L by property report (Excel)."),
+            ("gl", "GL transaction detail", "The General Ledger transaction export (Excel)."),
+        ]
+
+        def _files_in_period(i):
+            return sum(st.session_state.get(f"tool5_{slot}_uploader_{i}") is not None for slot, _, _ in T5_UPLOAD_SLOTS)
+
+        def _status_pill(n):
+            if n == 3:
+                return '<span class="t5-pill ok">✓ Ready</span>'
+            if n == 0:
+                return '<span class="t5-pill idle">0 of 3 files</span>'
+            return f'<span class="t5-pill warn">{n} of 3 files</span>'
+
+        def _uploaders(i):
+            cols = st.columns(3, gap="medium")
+            files = []
+            for col, (slot, label, help_text) in zip(cols, T5_UPLOAD_SLOTS):
+                with col:
+                    files.append(st.file_uploader(label, type=["xlsx", "xls"], key=f"tool5_{slot}_uploader_{i}", help=help_text))
+            return tuple(files)
 
         period_uploads = []
         for i in range(1, 4):
-            label = "required" if i == 1 else "optional"
-            st.write(f"**Period {i}** ({label})")
-            col1, col2, col3 = st.columns(3)
-            with col1:
-                portfolio_file = st.file_uploader("Portfolio-Level P&L (Excel)", type=["xlsx", "xls"], key=f"tool5_portfolio_uploader_{i}")
-            with col2:
-                property_file = st.file_uploader("Property-Level P&L (Excel)", type=["xlsx", "xls"], key=f"tool5_property_uploader_{i}")
-            with col3:
-                gl_file = st.file_uploader("GL Transaction Detail (Excel)", type=["xlsx", "xls"], key=f"tool5_gl_uploader_{i}")
-            period_uploads.append((portfolio_file, property_file, gl_file))
-            st.divider()
+            n_files = _files_in_period(i)
+            if i == 1:
+                with st.container(key="t5card_period_1"):
+                    st.markdown(
+                        f'<div class="t5-period-head"><span class="t5-period-title">Period 1</span>'
+                        f'<span class="t5-pill tag">Required</span>{_status_pill(n_files)}</div>',
+                        unsafe_allow_html=True,
+                    )
+                    period_uploads.append(_uploaders(i))
+                st.write("")
+            else:
+                label = f"Period {i} · optional" + (f" · {n_files} of 3 files" if n_files else "")
+                with st.expander(label, expanded=n_files > 0, icon=":material/add_circle:"):
+                    period_uploads.append(_uploaders(i))
 
         validation_errors = []
         populated_periods = []
@@ -3298,53 +3470,69 @@ elif st.session_state.tool == "tool5":
             if n_present == 0:
                 continue
             if n_present < 3:
-                validation_errors.append(f"Period {i} has only {n_present} of 3 files uploaded — upload all 3, or none, for this period.")
+                validation_errors.append(f"Period {i} has only {n_present} of 3 files. Add the missing file(s), or remove them all, to continue.")
             else:
                 populated_periods.append((i, portfolio_file, property_file, gl_file))
 
         for msg in validation_errors:
-            st.warning(msg)
+            st.warning(msg, icon=":material/warning:")
 
         period1_ready = period_uploads[0][0] is not None and period_uploads[0][1] is not None and period_uploads[0][2] is not None
+        ready = period1_ready and not validation_errors
 
-        if period1_ready and not validation_errors:
-            if st.button("Run Reconciliation", type="primary", use_container_width=True):
-                portfolio_raw_list, property_raw_list, gl_raw_list = [], [], []
-                recon_dfs, extra_gl_dfs = [], []
-                had_error = False
-                with st.spinner("Reconciling..."):
-                    for period_num, portfolio_file, property_file, gl_file in populated_periods:
-                        try:
-                            portfolio_raw = pd.read_excel(portfolio_file, header=None)
-                            property_raw = pd.read_excel(property_file, header=None)
-                            gl_raw = pd.read_excel(gl_file, header=0)
-                            recon_df, extra_gl_df = tool5_reconcile(portfolio_raw, property_raw, gl_raw)
-                        except ValueError as e:
-                            st.error(f"Period {period_num} error: {e}")
-                            had_error = True
-                            break
-                        recon_df = recon_df.copy()
-                        recon_df.insert(0, "Period", f"Period {period_num}")
-                        extra_gl_df = extra_gl_df.copy()
-                        extra_gl_df.insert(0, "Period", f"Period {period_num}")
-                        portfolio_raw_list.append(portfolio_raw)
-                        property_raw_list.append(property_raw)
-                        gl_raw_list.append(gl_raw)
-                        recon_dfs.append(recon_df)
-                        extra_gl_dfs.append(extra_gl_df)
+        _, _, right = t5_actions()
+        with right:
+            run_clicked = st.button(
+                "Check the numbers", icon=":material/arrow_forward:", type="primary",
+                use_container_width=True, disabled=not ready, key="tool5_run_recon",
+            )
+            if not period1_ready:
+                st.caption("Add all 3 files for Period 1 to continue.")
+            elif validation_errors:
+                st.caption("Finish the incomplete period above to continue.")
 
-                if not had_error:
-                    st.session_state.tool5_recon_df = pd.concat(recon_dfs, ignore_index=True)
-                    st.session_state.tool5_extra_gl_df = pd.concat(extra_gl_dfs, ignore_index=True)
-                    st.session_state.tool5_portfolio_raw_list = portfolio_raw_list
-                    st.session_state.tool5_property_raw_list = property_raw_list
-                    st.session_state.tool5_gl_raw_list = gl_raw_list
-                    st.session_state.tool5_step = "reconcile"
-                    st.rerun()
+        if run_clicked:
+            portfolio_raw_list, property_raw_list, gl_raw_list = [], [], []
+            recon_dfs, extra_gl_dfs = [], []
+            had_error = False
+            with st.spinner("Checking the numbers..."):
+                for period_num, portfolio_file, property_file, gl_file in populated_periods:
+                    try:
+                        portfolio_raw = pd.read_excel(portfolio_file, header=None)
+                        property_raw = pd.read_excel(property_file, header=None)
+                        gl_raw = pd.read_excel(gl_file, header=0)
+                        recon_df, extra_gl_df = tool5_reconcile(portfolio_raw, property_raw, gl_raw)
+                    except ValueError as e:
+                        st.error(f"Period {period_num} error: {e}")
+                        had_error = True
+                        break
+                    recon_df = recon_df.copy()
+                    recon_df.insert(0, "Period", f"Period {period_num}")
+                    extra_gl_df = extra_gl_df.copy()
+                    extra_gl_df.insert(0, "Period", f"Period {period_num}")
+                    portfolio_raw_list.append(portfolio_raw)
+                    property_raw_list.append(property_raw)
+                    gl_raw_list.append(gl_raw)
+                    recon_dfs.append(recon_df)
+                    extra_gl_dfs.append(extra_gl_df)
+
+            if not had_error:
+                st.session_state.tool5_recon_df = pd.concat(recon_dfs, ignore_index=True)
+                st.session_state.tool5_extra_gl_df = pd.concat(extra_gl_dfs, ignore_index=True)
+                st.session_state.tool5_portfolio_raw_list = portfolio_raw_list
+                st.session_state.tool5_property_raw_list = property_raw_list
+                st.session_state.tool5_gl_raw_list = gl_raw_list
+                st.session_state.tool5_step = "reconcile"
+                st.rerun()
 
     # ── STEP: RECONCILE ───────────────────────────────────────────────────────
 
     elif st.session_state.tool5_step == "reconcile":
+
+        t5_header(
+            "Check the numbers",
+            "We compared your Portfolio P&L, Property P&L and GL, account by account. Here's how they line up.",
+        )
 
         recon_df = st.session_state.tool5_recon_df
         extra_gl_df = st.session_state.tool5_extra_gl_df
@@ -3354,66 +3542,55 @@ elif st.session_state.tool == "tool5":
         n_expected = int(recon_df["Checker"].str.contains("expected", na=False).sum())
         n_real_mismatch = n_total - n_match - n_expected
 
-        col1, col2, col3 = st.columns(3)
-        col1.metric("Accounts Matched", f"{n_match} / {n_total}")
-        col2.metric("Expected Non-Issues", n_expected)
-        col3.metric("Real Mismatches", n_real_mismatch)
-
         if n_real_mismatch == 0:
-            st.success("All accounts reconcile (aside from expected, flagged non-issues).")
+            st.success("Everything lines up. All accounts match, apart from a few expected differences.", icon=":material/check_circle:")
         else:
-            st.error(f"{n_real_mismatch} account(s) have a real mismatch — review below.")
-
-        show_only_issues = st.checkbox("Show only mismatches", value=(n_real_mismatch > 0))
-        display_df = recon_df[recon_df["Checker"] != "Match"] if show_only_issues else recon_df
-        st.dataframe(display_df, use_container_width=True)
-
-        csv_data = recon_df.to_csv(index=False).encode("utf-8")
-        st.download_button(
-            label="Download Reconciliation CSV",
-            data=csv_data,
-            file_name="pnl_reconciliation.csv",
-            mime="text/csv",
-            type="primary",
-            use_container_width=True,
-        )
-
-        st.divider()
-
-        with st.expander(f"Balance Sheet accounts excluded from reconciliation ({len(extra_gl_df)})"):
-            st.caption(
-                "These GL accounts (Class = SICB Management) have activity but don't appear on the Portfolio "
-                "P&L. A Profit & Loss report can only ever contain Income Statement accounts, so these are "
-                "Balance Sheet accounts (bank, credit card, inventory, loans, etc.) and are excluded from the "
-                "reconciliation by design."
-            )
-            st.dataframe(extra_gl_df, use_container_width=True)
-
-        st.divider()
+            st.error(f"{n_real_mismatch} account(s) don't match. Review them below before you continue.", icon=":material/error:")
 
         col1, col2, col3 = st.columns(3)
-        with col1:
-            if st.button("← Upload Different Files", use_container_width=True, key="tool5_back_upload"):
+        col1.metric("Accounts that match", f"{n_match} of {n_total}", border=True)
+        col2.metric(
+            "Expected differences", n_expected, border=True,
+            help="Accounts the Property P&L doesn't split by property (for example company-wide payroll). This is normal.",
+        )
+        col3.metric("Real mismatches", n_real_mismatch, border=True)
+
+        st.write("")
+        toggle_col, download_col = st.columns([3, 1], vertical_alignment="center")
+        with toggle_col:
+            show_only_issues = st.toggle("Show only accounts that don't match", value=(n_real_mismatch > 0), key="tool5_recon_only_issues")
+        with download_col:
+            st.download_button(
+                label="Download CSV",
+                icon=":material/download:",
+                data=recon_df.to_csv(index=False).encode("utf-8"),
+                file_name="pnl_reconciliation.csv",
+                mime="text/csv",
+                use_container_width=True,
+                key="tool5_recon_download",
+            )
+        display_df = recon_df[recon_df["Checker"] != "Match"] if show_only_issues else recon_df
+        st.dataframe(display_df, use_container_width=True, hide_index=True)
+
+        with st.expander(f"Balance sheet accounts left out ({len(extra_gl_df)}) — this is normal", icon=":material/info:"):
+            st.caption(
+                "These GL accounts have activity but can never appear on a P&L (bank accounts, credit cards, "
+                "inventory, loans, etc.), so they're left out of this check on purpose."
+            )
+            st.dataframe(extra_gl_df, use_container_width=True, hide_index=True)
+
+        left, mid, right = t5_actions()
+        with left:
+            if st.button("Upload different files", icon=":material/arrow_back:", use_container_width=True, key="tool5_back_upload"):
                 st.session_state.tool5_step = "upload"
                 st.rerun()
-        with col2:
-            if st.button("Restart", use_container_width=True, key="tool5_restart"):
-                st.session_state.tool5_step = "upload"
-                st.session_state.tool5_recon_df = pd.DataFrame()
-                st.session_state.tool5_extra_gl_df = pd.DataFrame()
-                st.session_state.tool5_portfolio_raw_list = []
-                st.session_state.tool5_property_raw_list = []
-                st.session_state.tool5_gl_raw_list = []
-                st.session_state.tool5_unit_econ_raw_df = pd.DataFrame()
-                st.session_state.tool5_dept_remap = None
-                st.session_state.tool5_unit_econ_df = pd.DataFrame()
-                st.session_state.tool5_property_merges = []
-                st.session_state.tool5_typo_overrides = {}
-                st.session_state.tool5_net_income_check_df = pd.DataFrame()
+        with mid:
+            if st.button("Start over", icon=":material/restart_alt:", type="tertiary", use_container_width=True, key="tool5_restart"):
+                t5_reset_all()
                 st.rerun()
-        with col3:
-            if st.button("Continue to Data Preparation →", type="primary", use_container_width=True, key="tool5_to_prep"):
-                with st.spinner("Extracting Owner/Property/Department from the GL..."):
+        with right:
+            if st.button("Continue", icon=":material/arrow_forward:", type="primary", use_container_width=True, key="tool5_to_prep"):
+                with st.spinner("Getting your data ready..."):
                     portfolio_dfs, property_dfs = [], []
                     for portfolio_raw, property_raw in zip(
                         st.session_state.tool5_portfolio_raw_list, st.session_state.tool5_property_raw_list
@@ -3440,58 +3617,48 @@ elif st.session_state.tool == "tool5":
 
     elif st.session_state.tool5_step == "choose_prep_path":
 
-        st.subheader("What do you want to prepare?")
-        st.caption("The reconciled GL data is ready. Choose which downstream dataset to prepare next.")
-
-        card_style = """
-            <style>
-            div[data-testid="stVerticalBlock"] div[data-testid="stVerticalBlockBorderWrapper"] {
-                height: 100%;
-            }
-            </style>
-        """
-        st.markdown(card_style, unsafe_allow_html=True)
+        t5_header("What do you want to prepare?", "Your numbers are checked. Pick what you need next.")
 
         PREP_PATHS = [
             {
                 "key": "tool5_path_unit_econ",
+                "icon": "home_work",
                 "title": "Property Level P&L",
-                "subtitle": "Unit Economics",
-                "description": "Extract Owner/Property/Department detail from the GL and prepare a clean, per-property P&L dataset.",
-                "enabled": True,
+                "tag": "Unit economics",
+                "description": "Clean up and check each property's numbers, then download one table with the P&L of every property.",
                 "next_step": "prep_department",
             },
             {
                 "key": "tool5_path_fin_stmt",
+                "icon": "account_balance",
                 "title": "Financial Statements",
-                "subtitle": "GL Long Table",
-                "description": "Extract SICB Management, Income-Statement-only GL transactions across all uploaded periods into a grouped summary and a full transaction detail export.",
-                "enabled": True,
+                "tag": "GL long table",
+                "description": "Download company-level P&L data, OTA data and maintenance spending, ready for the financial statements model.",
                 "next_step": "fin_stmt_export",
             },
         ]
 
-        cols = st.columns(3, gap="large")
-        for col, path in zip(cols, PREP_PATHS):
-            with col:
-                with st.container(border=True):
-                    st.markdown(f"#### {path['title']}")
-                    st.caption(path["subtitle"])
-                    st.write(path["description"])
-                    if st.button(
-                        "Select" if path["enabled"] else "Coming Soon",
-                        key=path["key"],
-                        use_container_width=True,
-                        type="primary" if path["enabled"] else "secondary",
-                        disabled=not path["enabled"],
-                    ):
-                        st.session_state.tool5_step = path["next_step"]
-                        st.rerun()
+        with st.container(key="t5_cards_row"):
+            cols = st.columns(len(PREP_PATHS), gap="medium")
+            for col, path in zip(cols, PREP_PATHS):
+                with col:
+                    with st.container(key=f"t5card_{path['key']}"):
+                        st.markdown(
+                            f'<div class="t5-icon"><span class="t5-ms">{path["icon"]}</span></div>'
+                            f'<div class="t5-card-title">{path["title"]}</div>'
+                            f'<span class="t5-pill tag">{path["tag"]}</span>'
+                            f'<div class="t5-card-desc">{path["description"]}</div>',
+                            unsafe_allow_html=True,
+                        )
+                        if st.button("Choose", icon=":material/arrow_forward:", key=path["key"], type="primary", use_container_width=True):
+                            st.session_state.tool5_step = path["next_step"]
+                            st.rerun()
 
-        st.divider()
-        if st.button("← Back to Reconciliation", key="tool5_choose_path_back"):
-            st.session_state.tool5_step = "reconcile"
-            st.rerun()
+        left, _, _ = t5_actions()
+        with left:
+            if st.button("Back", icon=":material/arrow_back:", use_container_width=True, key="tool5_choose_path_back"):
+                st.session_state.tool5_step = "reconcile"
+                st.rerun()
 
     # ── STEP: FINANCIAL STATEMENTS — GL LONG TABLE ────────────────────────────
 
@@ -3500,16 +3667,10 @@ elif st.session_state.tool == "tool5":
         import io
         import zipfile
 
-        FS_PREVIEW_ROWS = 200
-
-        head_col, back_col = st.columns([5, 1])
-        with head_col:
-            st.subheader("Financial Statements")
-            st.caption("Built from the uploaded GL Transaction Detail across all periods. Pick a tab to preview and download, or grab everything at once.")
-        with back_col:
-            if st.button("← Back", use_container_width=True, key="tool5_fin_stmt_back"):
-                st.session_state.tool5_step = "choose_prep_path"
-                st.rerun()
+        t5_header(
+            "Download your financial statements data",
+            "Built from the GL across all the periods you uploaded. Pick a tab to preview and download, or get everything at once.",
+        )
 
         portfolio_raw_list = st.session_state.tool5_portfolio_raw_list
         gl_raw_list = st.session_state.tool5_gl_raw_list
@@ -3536,17 +3697,20 @@ elif st.session_state.tool == "tool5":
                 zf.writestr(name, data)
 
         st.download_button(
-            label=f"Download All ({len(fs_csv)} CSVs, ZIP)",
+            label=f"Download all ({len(fs_csv)} files, ZIP)",
+            icon=":material/folder_zip:",
             data=zip_buffer.getvalue(),
             file_name="hps_financial_statements_exports.zip",
             mime="application/zip",
             use_container_width=True,
             key="tool5_fin_stmt_download_zip",
         )
+        st.write("")
 
         def _fs_download(label, file_name, key, primary=True):
             st.download_button(
                 label=label,
+                icon=":material/download:",
                 data=fs_csv[file_name],
                 file_name=file_name,
                 mime="text/csv",
@@ -3556,9 +3720,9 @@ elif st.session_state.tool == "tool5":
             )
 
         def _fs_preview(df):
-            st.dataframe(df.head(FS_PREVIEW_ROWS), use_container_width=True)
-            if len(df) > FS_PREVIEW_ROWS:
-                st.caption(f"Showing the first {FS_PREVIEW_ROWS:,} of {len(df):,} rows — the CSV has everything.")
+            st.dataframe(df.head(T5_PREVIEW_ROWS), use_container_width=True, hide_index=True)
+            if len(df) > T5_PREVIEW_ROWS:
+                st.caption(f"Showing the first {T5_PREVIEW_ROWS:,} of {len(df):,} rows — the CSV has everything.")
 
         def _n_periods(df):
             return df["Accounting Period"].nunique() if not df.empty else 0
@@ -3581,9 +3745,9 @@ elif st.session_state.tool == "tool5":
                 "This data feeds the financial statements model."
             )
             col1, col2, col3 = st.columns(3)
-            col1.metric("Rows", f"{len(grouped_df):,}")
-            col2.metric("Accounting Periods", _n_periods(grouped_df))
-            col3.metric("Accounts", _n_accounts(grouped_df))
+            col1.metric("Rows", f"{len(grouped_df):,}", border=True)
+            col2.metric("Accounting Periods", _n_periods(grouped_df), border=True)
+            col3.metric("Accounts", _n_accounts(grouped_df), border=True)
             _fs_download("Download Grouped CSV", "hps_financial_statements_grouped.csv", "tool5_fin_stmt_download_grouped")
             _fs_preview(grouped_df)
 
@@ -3594,9 +3758,9 @@ elif st.session_state.tool == "tool5":
                 "columns. Use this to analyze the financials in detail."
             )
             col1, col2, col3 = st.columns(3)
-            col1.metric("Transactions", f"{len(detail_df):,}")
-            col2.metric("Accounting Periods", _n_periods(detail_df))
-            col3.metric("Accounts", _n_accounts(detail_df))
+            col1.metric("Transactions", f"{len(detail_df):,}", border=True)
+            col2.metric("Accounting Periods", _n_periods(detail_df), border=True)
+            col3.metric("Accounts", _n_accounts(detail_df), border=True)
             _fs_download("Download Detail CSV", "hps_financial_statements_detail.csv", "tool5_fin_stmt_download_detail")
             _fs_preview(detail_df)
 
@@ -3610,10 +3774,10 @@ elif st.session_state.tool == "tool5":
             income_total = ota_df.loc[ota_df["Type"] == "Income", "Amount"].sum() if not ota_df.empty else 0.0
             cost_total = ota_df.loc[ota_df["Type"] == "Cost", "Amount"].sum() if not ota_df.empty else 0.0
             col1, col2, col3, col4 = st.columns(4)
-            col1.metric("Transactions", f"{len(ota_df):,}")
-            col2.metric("Channels", ota_df["Channel"].nunique() if not ota_df.empty else 0)
-            col3.metric("Income Total", f"${income_total:,.2f}")
-            col4.metric("Cost Total", f"${cost_total:,.2f}")
+            col1.metric("Transactions", f"{len(ota_df):,}", border=True)
+            col2.metric("Channels", ota_df["Channel"].nunique() if not ota_df.empty else 0, border=True)
+            col3.metric("Income Total", f"${income_total:,.2f}", border=True)
+            col4.metric("Cost Total", f"${cost_total:,.2f}", border=True)
             _fs_download("Download OTA CSV", "hps_ota_data.csv", "tool5_fin_stmt_download_ota")
             _fs_preview(ota_df)
             with st.expander("Details"):
@@ -3630,10 +3794,10 @@ elif st.session_state.tool == "tool5":
             billed_back_total = maintenance_df.loc[maintenance_df["Billedback"] == "Y", "Amount"].sum() if not maintenance_df.empty else 0.0
             not_billed_back_total = maintenance_df.loc[maintenance_df["Billedback"] == "N", "Amount"].sum() if not maintenance_df.empty else 0.0
             col1, col2, col3, col4 = st.columns(4)
-            col1.metric("Transactions", f"{len(maintenance_df):,}")
-            col2.metric("Accounts", _n_accounts(maintenance_df))
-            col3.metric("Billed Back (Y)", f"${billed_back_total:,.2f}")
-            col4.metric("Not Billed Back (N)", f"${not_billed_back_total:,.2f}")
+            col1.metric("Transactions", f"{len(maintenance_df):,}", border=True)
+            col2.metric("Accounts", _n_accounts(maintenance_df), border=True)
+            col3.metric("Billed Back (Y)", f"${billed_back_total:,.2f}", border=True)
+            col4.metric("Not Billed Back (N)", f"${not_billed_back_total:,.2f}", border=True)
             dl1, dl2 = st.columns(2)
             with dl1:
                 _fs_download("Download Grouped CSV", "hps_maintenance_cleaning_inventory_grouped.csv", "tool5_fin_stmt_download_maintenance_grouped")
@@ -3652,29 +3816,31 @@ elif st.session_state.tool == "tool5":
                 st.write(f"**Only when Department = {allowed_depts_label}:**")
                 st.write(", ".join(f"`{a}`" for a in TOOL5_MAINTENANCE_ACCOUNTS_RM_ONLY))
 
+        left, _, _ = t5_actions()
+        with left:
+            if st.button("Back", icon=":material/arrow_back:", use_container_width=True, key="tool5_fin_stmt_back"):
+                st.session_state.tool5_step = "choose_prep_path"
+                st.rerun()
+
     # ── STEP: UNIT ECONOMICS — DEPARTMENT CLEANUP ─────────────────────────────
 
     elif st.session_state.tool5_step == "prep_department":
 
-        st.subheader("Step 2 — Prepare Data for P&L by Property (Unit Economics)")
-        st.caption(
-            "Owner and Property have been extracted from the GL's Name field (\"Owner -C:Property\"). "
-            "Transactions with no colon in Name (e.g. \"SICB - Rent\", \"SICB - Customer\") are unattributed "
-            "and bucketed as Corporate for both Owner and Property."
+        t5_header(
+            "Clean up department names",
+            "Each department name from the GL has a suggested clean version (the part after the “:”). "
+            "Change any you don't like, or just continue.",
+            part=1,
         )
 
         raw_df = st.session_state.tool5_unit_econ_raw_df
-        st.info(f"{len(raw_df):,} relevant transactions extracted (Class = SICB Management, P&L accounts only).")
-
-        st.divider()
-        st.write("**Review Department cleanup**")
-        st.caption(
-            "Each raw Department value found in the data is shown below, pre-filled with what the default "
-            "logic produces (text after the first \":\", or unchanged if there's no colon). Edit any value "
-            "you want to override."
-        )
-
         raw_departments = sorted(raw_df["Department (Raw)"].dropna().unique().tolist())
+
+        col1, col2 = st.columns(2)
+        col1.metric("Transactions to prepare", f"{len(raw_df):,}", border=True,
+                    help="SICB Management transactions on P&L accounts only.")
+        col2.metric("Department names found", len(raw_departments), border=True)
+        st.write("")
 
         if st.session_state.tool5_dept_remap is None:
             working_remap = {d: tool5_default_department(d) for d in raw_departments}
@@ -3685,26 +3851,27 @@ elif st.session_state.tool == "tool5":
                     working_remap[d] = tool5_default_department(d)
 
         if not raw_departments:
-            st.info("No Department values found in the relevant transactions.")
+            st.info("No department names were found, so there's nothing to clean up. Just continue.", icon=":material/info:")
         else:
             for i, dept in enumerate(raw_departments):
                 key = f"tool5_dept_input_{i}"
                 if key not in st.session_state:
                     st.session_state[key] = working_remap[dept]
 
-            cols = st.columns(2)
-            for i, dept in enumerate(raw_departments):
-                with cols[i % 2]:
-                    st.text_input(f"`{dept}`", key=f"tool5_dept_input_{i}")
+            with st.container(key="t5card_departments"):
+                st.markdown('<div class="t5-section">Name in the GL → clean name</div>', unsafe_allow_html=True)
+                cols = st.columns(2, gap="large")
+                for i, dept in enumerate(raw_departments):
+                    with cols[i % 2]:
+                        st.text_input(dept, key=f"tool5_dept_input_{i}")
 
-        st.divider()
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("← Back to Reconciliation", use_container_width=True, key="tool5_dept_back"):
-                st.session_state.tool5_step = "reconcile"
+        left, _, right = t5_actions()
+        with left:
+            if st.button("Back", icon=":material/arrow_back:", use_container_width=True, key="tool5_dept_back"):
+                st.session_state.tool5_step = "choose_prep_path"
                 st.rerun()
-        with col2:
-            if st.button("Apply & Continue →", type="primary", use_container_width=True, key="tool5_dept_apply"):
+        with right:
+            if st.button("Continue", icon=":material/arrow_forward:", type="primary", use_container_width=True, key="tool5_dept_apply"):
                 new_remap = {}
                 for i, dept in enumerate(raw_departments):
                     new_value = st.session_state.get(f"tool5_dept_input_{i}", dept)
@@ -3726,54 +3893,65 @@ elif st.session_state.tool == "tool5":
 
     elif st.session_state.tool5_step == "merge_properties":
 
-        st.subheader("Step 3 — Merge Properties")
-        st.caption("Group property names that refer to the same property. Select all variants, then pick which name to keep.")
+        t5_header(
+            "Merge duplicate properties",
+            "If the same property shows up under two or more names, group them here and pick the name to keep. "
+            "No duplicates? Just continue.",
+            part=2,
+        )
 
         unit_econ_df = st.session_state.tool5_unit_econ_df
         all_properties = sorted(unit_econ_df["Property"].unique().tolist())
 
         if st.session_state.tool5_property_merges:
-            st.write("**Current merge groups:**")
-            for i, group in enumerate(st.session_state.tool5_property_merges):
-                col1, col2 = st.columns([6, 1])
-                with col1:
-                    variants_str = ", ".join(f"`{v}`" for v in group["variants"] if v != group["canonical"])
-                    st.write(f"{variants_str} → **{group['canonical']}**")
-                with col2:
-                    if st.button("Remove", key=f"tool5_remove_merge_{i}"):
-                        st.session_state.tool5_property_merges.pop(i)
-                        st.rerun()
-            st.divider()
+            with st.container(key="t5card_merge_groups"):
+                st.markdown(
+                    f'<div class="t5-section">Your merge groups ({len(st.session_state.tool5_property_merges)})</div>',
+                    unsafe_allow_html=True,
+                )
+                for i, group in enumerate(st.session_state.tool5_property_merges):
+                    col1, col2 = st.columns([8, 1], vertical_alignment="center")
+                    with col1:
+                        variants_str = ", ".join(f"`{v}`" for v in group["variants"] if v != group["canonical"])
+                        st.markdown(f"{variants_str} → **{group['canonical']}**")
+                    with col2:
+                        if st.button("Remove", type="tertiary", key=f"tool5_remove_merge_{i}"):
+                            st.session_state.tool5_property_merges.pop(i)
+                            st.rerun()
+            st.write("")
 
-        st.write("**Add a new merge group:**")
         n = len(st.session_state.tool5_property_merges)
-        selected_variants = st.multiselect(
-            "Select property names to merge",
-            options=all_properties,
-            key=f"tool5_merge_variants_{n}",
-        )
-
-        if len(selected_variants) >= 2:
-            canonical = st.radio(
-                "Which name to keep?",
-                options=selected_variants,
-                key=f"tool5_merge_canonical_{n}",
+        with st.container(key="t5card_merge_new"):
+            st.markdown('<div class="t5-section">Add a merge group</div>', unsafe_allow_html=True)
+            selected_variants = st.multiselect(
+                "Pick the names that are really the same property",
+                options=all_properties,
+                key=f"tool5_merge_variants_{n}",
+                placeholder="Search property names...",
             )
-            if st.button("Add Group", type="primary", key="tool5_merge_add_group"):
-                st.session_state.tool5_property_merges.append({
-                    "variants": selected_variants,
-                    "canonical": canonical,
-                })
-                st.rerun()
 
-        st.divider()
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("← Back to Department Cleanup", use_container_width=True, key="tool5_merge_back"):
+            if len(selected_variants) >= 2:
+                canonical = st.radio(
+                    "Which name should we keep?",
+                    options=selected_variants,
+                    key=f"tool5_merge_canonical_{n}",
+                )
+                if st.button("Add group", icon=":material/add:", key="tool5_merge_add_group"):
+                    st.session_state.tool5_property_merges.append({
+                        "variants": selected_variants,
+                        "canonical": canonical,
+                    })
+                    st.rerun()
+            else:
+                st.caption("Pick at least 2 names to make a group.")
+
+        left, _, right = t5_actions()
+        with left:
+            if st.button("Back", icon=":material/arrow_back:", use_container_width=True, key="tool5_merge_back"):
                 st.session_state.tool5_step = "prep_department"
                 st.rerun()
-        with col2:
-            if st.button("Apply & Continue →", type="primary", use_container_width=True, key="tool5_merge_apply"):
+        with right:
+            if st.button("Continue", icon=":material/arrow_forward:", type="primary", use_container_width=True, key="tool5_merge_apply"):
                 st.session_state.tool5_unit_econ_df = tool5_apply_property_merges(
                     unit_econ_df, st.session_state.tool5_property_merges
                 )
@@ -3784,74 +3962,79 @@ elif st.session_state.tool == "tool5":
 
     elif st.session_state.tool5_step == "typo_fix":
 
-        st.subheader("Step 4 — Fix Property/Owner Typos")
-        st.caption(
-            "Search for a property and correct spelling in its Property name and/or Owner. Each correction "
-            "applies to every transaction for that property, across all uploaded periods."
+        t5_header(
+            "Fix property and owner names",
+            "Spotted a typo? Pick the property, type the correct property or owner name, and save. "
+            "The fix applies everywhere that property appears. No typos? Just continue.",
+            part=3,
         )
 
         unit_econ_df = st.session_state.tool5_unit_econ_df
         all_properties = sorted(unit_econ_df["Property"].unique().tolist())
 
         if st.session_state.tool5_typo_overrides:
-            st.write("**Current corrections:**")
-            for prop, vals in list(st.session_state.tool5_typo_overrides.items()):
-                col1, col2 = st.columns([6, 1])
+            with st.container(key="t5card_typo_list"):
+                st.markdown(
+                    f'<div class="t5-section">Your fixes ({len(st.session_state.tool5_typo_overrides)})</div>',
+                    unsafe_allow_html=True,
+                )
+                for prop, vals in list(st.session_state.tool5_typo_overrides.items()):
+                    col1, col2 = st.columns([8, 1], vertical_alignment="center")
+                    with col1:
+                        parts = []
+                        if "Property" in vals:
+                            parts.append(f"Property → **{vals['Property']}**")
+                        if "Owner" in vals:
+                            parts.append(f"Owner → **{vals['Owner']}**")
+                        st.markdown(f"`{prop}`: " + ", ".join(parts))
+                    with col2:
+                        if st.button("Remove", type="tertiary", key=f"tool5_typo_remove_{prop}"):
+                            del st.session_state.tool5_typo_overrides[prop]
+                            st.rerun()
+            st.write("")
+
+        with st.container(key="t5card_typo_edit"):
+            st.markdown('<div class="t5-section">Fix a name</div>', unsafe_allow_html=True)
+            selected_property = st.selectbox("Property", options=all_properties, key="tool5_typo_search")
+
+            if selected_property:
+                current_owner_series = unit_econ_df.loc[unit_econ_df["Property"] == selected_property, "Owner"]
+                current_owner = current_owner_series.iloc[0] if len(current_owner_series) else ""
+                pending = st.session_state.tool5_typo_overrides.get(selected_property, {})
+
+                col1, col2 = st.columns(2)
                 with col1:
-                    parts = []
-                    if "Property" in vals:
-                        parts.append(f"Property → **{vals['Property']}**")
-                    if "Owner" in vals:
-                        parts.append(f"Owner → **{vals['Owner']}**")
-                    st.write(f"`{prop}`: " + ", ".join(parts))
+                    new_property = st.text_input(
+                        "Correct property name",
+                        value=pending.get("Property", selected_property),
+                        key=f"tool5_typo_property_input_{selected_property}",
+                    )
                 with col2:
-                    if st.button("Remove", key=f"tool5_typo_remove_{prop}"):
-                        del st.session_state.tool5_typo_overrides[prop]
-                        st.rerun()
-            st.divider()
+                    new_owner = st.text_input(
+                        "Correct owner name",
+                        value=pending.get("Owner", current_owner),
+                        key=f"tool5_typo_owner_input_{selected_property}",
+                    )
 
-        st.write("**Search for a property to correct:**")
-        selected_property = st.selectbox("Property", options=all_properties, key="tool5_typo_search")
+                if st.button("Save fix", icon=":material/check:", key="tool5_typo_save"):
+                    entry = {}
+                    if new_property.strip() and new_property.strip() != selected_property:
+                        entry["Property"] = new_property.strip()
+                    if new_owner.strip() and new_owner.strip() != current_owner:
+                        entry["Owner"] = new_owner.strip()
+                    if entry:
+                        st.session_state.tool5_typo_overrides[selected_property] = entry
+                    else:
+                        st.session_state.tool5_typo_overrides.pop(selected_property, None)
+                    st.rerun()
 
-        if selected_property:
-            current_owner_series = unit_econ_df.loc[unit_econ_df["Property"] == selected_property, "Owner"]
-            current_owner = current_owner_series.iloc[0] if len(current_owner_series) else ""
-            pending = st.session_state.tool5_typo_overrides.get(selected_property, {})
-
-            col1, col2 = st.columns(2)
-            with col1:
-                new_property = st.text_input(
-                    "Corrected Property name",
-                    value=pending.get("Property", selected_property),
-                    key=f"tool5_typo_property_input_{selected_property}",
-                )
-            with col2:
-                new_owner = st.text_input(
-                    "Corrected Owner name",
-                    value=pending.get("Owner", current_owner),
-                    key=f"tool5_typo_owner_input_{selected_property}",
-                )
-
-            if st.button("Save Correction", type="primary", key="tool5_typo_save"):
-                entry = {}
-                if new_property.strip() and new_property.strip() != selected_property:
-                    entry["Property"] = new_property.strip()
-                if new_owner.strip() and new_owner.strip() != current_owner:
-                    entry["Owner"] = new_owner.strip()
-                if entry:
-                    st.session_state.tool5_typo_overrides[selected_property] = entry
-                else:
-                    st.session_state.tool5_typo_overrides.pop(selected_property, None)
-                st.rerun()
-
-        st.divider()
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("← Back to Merge Properties", use_container_width=True, key="tool5_typo_back"):
+        left, _, right = t5_actions()
+        with left:
+            if st.button("Back", icon=":material/arrow_back:", use_container_width=True, key="tool5_typo_back"):
                 st.session_state.tool5_step = "merge_properties"
                 st.rerun()
-        with col2:
-            if st.button("Apply & Continue →", type="primary", use_container_width=True, key="tool5_typo_apply"):
+        with right:
+            if st.button("Continue", icon=":material/arrow_forward:", type="primary", use_container_width=True, key="tool5_typo_apply"):
                 df = st.session_state.tool5_unit_econ_df.copy()
                 for prop, vals in st.session_state.tool5_typo_overrides.items():
                     mask = df["Property"] == prop
@@ -3867,10 +4050,11 @@ elif st.session_state.tool == "tool5":
 
     elif st.session_state.tool5_step == "net_income_check":
 
-        st.subheader("Step 5 — Final Reconciliation: Per-Property Net Income")
-        st.caption(
-            "For each property, Net Income derived from the extracted (merged, Corporate-filtered) GL data "
-            "is compared against the Net Income shown for that property on the Property-Level P&L."
+        t5_header(
+            "Check each property's Net Income",
+            "For every property, we compare the Net Income from the GL with the Net Income on the Property P&L. "
+            "They should match.",
+            part=4,
         )
 
         check_df = tool5_build_net_income_check(
@@ -3882,20 +4066,22 @@ elif st.session_state.tool == "tool5":
 
         n_total = len(check_df)
         n_match = int(check_df["Match"].sum())
-        col1, col2 = st.columns(2)
-        col1.metric("Properties Matched", f"{n_match} / {n_total}")
-        col2.metric("Mismatches", n_total - n_match)
 
         if n_match == n_total:
-            st.success("All properties reconcile — Net Income matches the Property-Level P&L for every property.")
+            st.success("Every property matches the Property P&L.", icon=":material/check_circle:")
         else:
-            st.error(f"{n_total - n_match} propert(y/ies) do not reconcile — review below.")
+            st.error(f"{n_total - n_match} propert(y/ies) don't match the Property P&L. Review them below.", icon=":material/error:")
 
-        show_only_issues = st.checkbox("Show only mismatches", value=(n_match < n_total))
+        col1, col2 = st.columns(2)
+        col1.metric("Properties that match", f"{n_match} of {n_total}", border=True)
+        col2.metric("Properties that don't match", n_total - n_match, border=True)
+
+        st.write("")
+        show_only_issues = st.toggle("Show only properties that don't match", value=(n_match < n_total), key="tool5_netcheck_only_issues")
         display_df = check_df[~check_df["Match"]] if show_only_issues else check_df
 
         def _highlight_match(row):
-            color = "background-color: #d4f7d4" if row["Match"] else ""
+            color = "background-color: rgba(13,148,136,0.12)" if row["Match"] else ""
             return [color] * len(row)
 
         st.dataframe(
@@ -3903,16 +4089,16 @@ elif st.session_state.tool == "tool5":
                 {"Property P&L Net Income": "{:,.2f}", "GL Net Income": "{:,.2f}", "Diff": "{:,.2f}"}
             ),
             use_container_width=True,
+            hide_index=True,
         )
 
-        st.divider()
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("← Back to Fix Typos", use_container_width=True, key="tool5_netcheck_back"):
+        left, _, right = t5_actions()
+        with left:
+            if st.button("Back", icon=":material/arrow_back:", use_container_width=True, key="tool5_netcheck_back"):
                 st.session_state.tool5_step = "typo_fix"
                 st.rerun()
-        with col2:
-            if st.button("Continue to Export →", type="primary", use_container_width=True, key="tool5_netcheck_continue"):
+        with right:
+            if st.button("Continue to download", icon=":material/arrow_forward:", type="primary", use_container_width=True, key="tool5_netcheck_continue"):
                 st.session_state.tool5_step = "prep_export"
                 st.rerun()
 
@@ -3920,31 +4106,33 @@ elif st.session_state.tool == "tool5":
 
     elif st.session_state.tool5_step == "prep_export":
 
+        t5_header(
+            "Download your property-level P&L",
+            "Your property data is clean and checked. Download the summary for reporting, or every transaction for detail.",
+        )
+
         final_df = st.session_state.tool5_unit_econ_df
         raw_df = st.session_state.tool5_unit_econ_raw_df
 
         raw_sum = raw_df["Amount"].sum(min_count=1)
         final_sum = final_df["Amount"].sum(min_count=1)
         if abs(raw_sum - final_sum) < 0.01:
-            st.success(f"Reconciliation passed — Amount totals match: {raw_sum:,.2f}")
+            st.success(f"Totals check passed — nothing was lost during cleanup ({raw_sum:,.2f}).", icon=":material/check_circle:")
         else:
             st.error(
-                f"Reconciliation failed — Extracted total: {raw_sum:,.2f} | "
-                f"Final total: {final_sum:,.2f} | Difference: {raw_sum - final_sum:,.2f}"
+                f"Totals check failed — before cleanup: {raw_sum:,.2f} | after cleanup: {final_sum:,.2f} | "
+                f"difference: {raw_sum - final_sum:,.2f}",
+                icon=":material/error:",
             )
 
         n_properties = final_df.loc[final_df["Property"] != "Corporate", "Property"].nunique()
         n_corporate_rows = int((final_df["Property"] == "Corporate").sum())
         col1, col2, col3 = st.columns(3)
-        col1.metric("Rows", f"{len(final_df):,}")
-        col2.metric("Distinct Properties", n_properties)
-        col3.metric("Corporate (Unattributed) Rows", f"{n_corporate_rows:,}")
-
-        TOOL5_PREVIEW_ROWS = 200
-        st.caption(f"Showing the first {TOOL5_PREVIEW_ROWS} of {len(final_df):,} rows — download the CSVs below for the full data.")
-        st.dataframe(final_df.head(TOOL5_PREVIEW_ROWS), use_container_width=True)
-
-        st.divider()
+        col1.metric("Rows", f"{len(final_df):,}", border=True)
+        col2.metric("Properties", n_properties, border=True)
+        col3.metric("Company-wide (Corporate) rows", f"{n_corporate_rows:,}", border=True,
+                    help="Transactions not tied to one property.")
+        st.write("")
 
         portfolio_net_income = tool5_portfolio_net_income(st.session_state.tool5_portfolio_raw_list)
         # Net Income is computed once from the pre-sign-flip filtered data (same
@@ -3955,82 +4143,79 @@ elif st.session_state.tool == "tool5":
         def _show_export_net_income():
             diff = portfolio_net_income - combined_net_income
             if abs(diff) < TOOL5_TOLERANCE:
-                st.success(f"Net Income from this export: {combined_net_income:,.2f} — matches the Portfolio P&L.")
+                st.success(f"Net Income in this file: {combined_net_income:,.2f} — matches the Portfolio P&L.", icon=":material/check_circle:")
             else:
                 st.error(
-                    f"Net Income from this export: {combined_net_income:,.2f} — does NOT match the Portfolio "
-                    f"P&L ({portfolio_net_income:,.2f}), difference: {diff:,.2f}."
+                    f"Net Income in this file: {combined_net_income:,.2f} — does NOT match the Portfolio "
+                    f"P&L ({portfolio_net_income:,.2f}). Difference: {diff:,.2f}.",
+                    icon=":material/error:",
                 )
 
-        st.subheader("Export 1 — Property-Level P&L (Grouped)")
-        st.caption(
-            "Grouped by Accounting Period + Account + Property, summed Amount. Corporate transactions are "
-            "excluded, except for accounts below Net Ordinary Income (Other Income / Other Expense) — and "
-            "even there, the two OH-split accounts are still excluded since their Corporate rows are just "
-            "the offsetting reclass entry, not real unattributed money. Amount's sign is flipped for "
-            "Income/Other Income accounts so revenue displays as positive, matching the P&L reports."
-        )
         export1_df = tool5_build_export_grouped(final_df)
-        _show_export_net_income()
-        st.caption(f"Showing the first {TOOL5_PREVIEW_ROWS} of {len(export1_df):,} rows — download the CSV below for the full data.")
-        st.dataframe(export1_df.head(TOOL5_PREVIEW_ROWS), use_container_width=True)
-        export1_csv = tool5_to_export_csv(
-            export1_df, text_columns=["Property", "Owner", "Property Owner Type"]
-        )
-        st.download_button(
-            label="Download Export 1 — Property-Level P&L CSV",
-            data=export1_csv,
-            file_name="property_level_pnl.csv",
-            mime="text/csv",
-            type="primary",
-            use_container_width=True,
-            key="tool5_download_export1",
-        )
-
-        st.divider()
-
-        st.subheader("Export 2 — Transaction Detail (Ungrouped)")
-        st.caption(
-            "Same Corporate-exclusion filter and sign convention as Export 1, but one row per raw GL "
-            "transaction, with full transaction detail retained (Date, Type, Memo, Name, etc.)."
-        )
         export2_df = tool5_build_export_detail(final_df)
-        _show_export_net_income()
-        st.caption(f"Showing the first {TOOL5_PREVIEW_ROWS} of {len(export2_df):,} rows — download the CSV below for the full data.")
-        st.dataframe(export2_df.head(TOOL5_PREVIEW_ROWS), use_container_width=True)
-        export2_csv = tool5_to_export_csv(
-            export2_df, text_columns=["Property", "Owner", "Property Owner Type"]
-        )
-        st.download_button(
-            label="Download Export 2 — Transaction Detail CSV",
-            data=export2_csv,
-            file_name="unit_economics_detail.csv",
-            mime="text/csv",
-            type="primary",
-            use_container_width=True,
-            key="tool5_download_export2",
-        )
 
-        st.divider()
+        tab1, tab2 = st.tabs([
+            f"Property P&L ({len(export1_df):,})",
+            f"Transaction detail ({len(export2_df):,})",
+        ])
 
-        col1, col2 = st.columns(2)
-        with col1:
-            if st.button("← Back to Final Reconciliation", use_container_width=True, key="tool5_export_back"):
+        with tab1:
+            st.caption(
+                "One line per account, property and month. Money in is positive, money out is negative. "
+                "Company-wide (Corporate) costs are left out, except Other Income and Other Expense."
+            )
+            _show_export_net_income()
+            export1_csv = tool5_to_export_csv(
+                export1_df, text_columns=["Property", "Owner", "Property Owner Type"]
+            )
+            st.download_button(
+                label="Download Property P&L CSV",
+                icon=":material/download:",
+                data=export1_csv,
+                file_name="property_level_pnl.csv",
+                mime="text/csv",
+                type="primary",
+                use_container_width=True,
+                key="tool5_download_export1",
+            )
+            st.dataframe(export1_df.head(T5_PREVIEW_ROWS), use_container_width=True, hide_index=True)
+            if len(export1_df) > T5_PREVIEW_ROWS:
+                st.caption(f"Showing the first {T5_PREVIEW_ROWS:,} of {len(export1_df):,} rows — the CSV has everything.")
+
+        with tab2:
+            st.caption(
+                "Every transaction behind the Property P&L, one per line, with the original GL details "
+                "(date, memo, name and more)."
+            )
+            _show_export_net_income()
+            export2_csv = tool5_to_export_csv(
+                export2_df, text_columns=["Property", "Owner", "Property Owner Type"]
+            )
+            st.download_button(
+                label="Download Transaction Detail CSV",
+                icon=":material/download:",
+                data=export2_csv,
+                file_name="unit_economics_detail.csv",
+                mime="text/csv",
+                type="primary",
+                use_container_width=True,
+                key="tool5_download_export2",
+            )
+            st.dataframe(export2_df.head(T5_PREVIEW_ROWS), use_container_width=True, hide_index=True)
+            if len(export2_df) > T5_PREVIEW_ROWS:
+                st.caption(f"Showing the first {T5_PREVIEW_ROWS:,} of {len(export2_df):,} rows — the CSV has everything.")
+
+        with st.expander("Preview the cleaned data before grouping", icon=":material/table_view:"):
+            st.dataframe(final_df.head(T5_PREVIEW_ROWS), use_container_width=True, hide_index=True)
+            if len(final_df) > T5_PREVIEW_ROWS:
+                st.caption(f"Showing the first {T5_PREVIEW_ROWS:,} of {len(final_df):,} rows.")
+
+        left, mid, _ = t5_actions()
+        with left:
+            if st.button("Back", icon=":material/arrow_back:", use_container_width=True, key="tool5_export_back"):
                 st.session_state.tool5_step = "net_income_check"
                 st.rerun()
-        with col2:
-            if st.button("Restart", use_container_width=True, key="tool5_export_restart"):
-                st.session_state.tool5_step = "upload"
-                st.session_state.tool5_recon_df = pd.DataFrame()
-                st.session_state.tool5_extra_gl_df = pd.DataFrame()
-                st.session_state.tool5_portfolio_raw_list = []
-                st.session_state.tool5_property_raw_list = []
-                st.session_state.tool5_gl_raw_list = []
-                st.session_state.tool5_unit_econ_raw_df = pd.DataFrame()
-                st.session_state.tool5_dept_remap = None
-                st.session_state.tool5_unit_econ_df = pd.DataFrame()
-                st.session_state.tool5_property_merges = []
-                st.session_state.tool5_net_income_check_df = pd.DataFrame()
-                for k in [k for k in st.session_state if k.startswith("tool5_dept_input_")]:
-                    del st.session_state[k]
+        with mid:
+            if st.button("Start over", icon=":material/restart_alt:", type="tertiary", use_container_width=True, key="tool5_export_restart"):
+                t5_reset_all()
                 st.rerun()
