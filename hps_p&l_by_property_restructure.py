@@ -1356,46 +1356,127 @@ def go_home():
 
 if st.session_state.tool is None:
 
+    HPS_ACCENT = "#0F766E"        # deep teal — calm, finance-appropriate (button fill)
+    HPS_ACCENT_TEXT = "#0D9488"   # mid teal — readable as text on light and dark
+    HPS_ACCENT_HOVER = "#115E59"
+
     st.markdown(
-        """
+        f"""
         <style>
-        /* Active tool cards: same height across the row */
-        .st-key-hps_active_tools [data-testid="stVerticalBlockBorderWrapper"] { height: 100%; }
-        /* Inactive tools: visibly faded, still fully usable */
-        .st-key-hps_inactive_tools { opacity: 0.55; transition: opacity 0.15s ease; }
-        .st-key-hps_inactive_tools:hover { opacity: 0.85; }
+        /* ── Page frame ─────────────────────────────────────────── */
+        .block-container {{ max-width: 1120px; padding-top: 3rem; padding-bottom: 4rem; }}
+
+        /* ── Hero ───────────────────────────────────────────────── */
+        .hps-eyebrow {{
+            font-size: 0.75rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+            color: {HPS_ACCENT_TEXT}; margin-bottom: 0.35rem;
+        }}
+        .hps-title {{ font-size: 2.1rem; font-weight: 700; line-height: 1.15; margin: 0 0 0.4rem 0; }}
+        .hps-subtitle {{ font-size: 1rem; opacity: 0.65; margin: 0 0 2.25rem 0; }}
+
+        /* ── Section labels ─────────────────────────────────────── */
+        .hps-section {{
+            display: flex; align-items: center; gap: 0.5rem;
+            font-size: 0.78rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
+            opacity: 0.6; margin: 0 0 0.85rem 0;
+        }}
+        .hps-count {{
+            font-size: 0.72rem; font-weight: 600; letter-spacing: 0; padding: 0.05rem 0.45rem;
+            border-radius: 999px; border: 1px solid rgba(128,128,128,0.35);
+        }}
+
+        /* ── Active tool cards ──────────────────────────────────── */
+        .st-key-hps_active_row [data-testid="stHorizontalBlock"] {{ align-items: stretch; }}
+        .st-key-hps_active_row [data-testid="stColumn"] > div {{ height: 100%; }}
+        [class*="st-key-hpscard_"] {{
+            height: 100%;
+            display: flex; flex-direction: column;
+            padding: 1.4rem 1.4rem 1.25rem 1.4rem;
+            border: 1px solid rgba(128,128,128,0.22);
+            border-radius: 14px;
+            box-shadow: 0 1px 2px rgba(16,24,40,0.04);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+        }}
+        [class*="st-key-hpscard_"]:hover {{
+            border-color: {HPS_ACCENT_TEXT};
+            box-shadow: 0 8px 24px rgba(13,148,136,0.14);
+            transform: translateY(-2px);
+        }}
+        [class*="st-key-hpscard_"] .stButton {{ margin-top: auto; }}
+        .hps-icon {{
+            width: 42px; height: 42px; border-radius: 11px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(13,148,136,0.14); color: {HPS_ACCENT_TEXT};
+            margin-bottom: 0.9rem;
+        }}
+        .hps-icon .hps-ms {{
+            font-family: "Material Symbols Rounded"; font-weight: normal; font-style: normal;
+            font-size: 1.45rem; line-height: 1; letter-spacing: normal; text-transform: none;
+            white-space: nowrap; direction: ltr; -webkit-font-smoothing: antialiased;
+            font-feature-settings: "liga"; font-variation-settings: "FILL" 0, "wght" 500;
+        }}
+        .hps-card-title {{ font-size: 1.12rem; font-weight: 650; margin: 0 0 0.35rem 0; line-height: 1.3; }}
+        .hps-pill {{
+            display: inline-block; font-size: 0.72rem; font-weight: 600; padding: 0.12rem 0.55rem;
+            border-radius: 999px; background: rgba(13,148,136,0.14); color: inherit; opacity: 0.85; margin-bottom: 0.8rem;
+        }}
+        .hps-card-desc {{ font-size: 0.93rem; line-height: 1.5; opacity: 0.72; margin: 0 0 1.2rem 0; }}
+
+        /* Accent primary buttons on this page (instead of Streamlit's default red) */
+        .st-key-hps_home [data-testid="stBaseButton-primary"] {{
+            background: {HPS_ACCENT}; border-color: {HPS_ACCENT}; color: #fff;
+            border-radius: 9px; font-weight: 600;
+        }}
+        .st-key-hps_home [data-testid="stBaseButton-primary"]:hover {{
+            background: {HPS_ACCENT_HOVER}; border-color: {HPS_ACCENT_HOVER}; color: #fff;
+        }}
+
+        /* ── Inactive tools list ────────────────────────────────── */
+        .st-key-hps_inactive_list {{
+            border: 1px solid rgba(128,128,128,0.22); border-radius: 14px; padding: 0.25rem 1.1rem;
+            gap: 0;
+        }}
+        [class*="st-key-hpsrow_"], [class*="st-key-hpsrowsep_"] {{ padding: 0.8rem 0; }}
+        [class*="st-key-hpsrowsep_"] {{ border-top: 1px solid rgba(128,128,128,0.18); }}
+        .hps-row-title {{ font-size: 0.95rem; font-weight: 600; opacity: 0.6; margin: 0; }}
+        .hps-row-desc {{ font-size: 0.85rem; opacity: 0.45; margin: 0.1rem 0 0 0; }}
+        .hps-badge-muted {{
+            font-size: 0.68rem; font-weight: 600; padding: 0.05rem 0.45rem; border-radius: 999px; margin-left: 0.4rem;
+            border: 1px solid rgba(128,128,128,0.35); opacity: 0.8; vertical-align: middle;
+        }}
+        .st-key-hps_inactive_list [data-testid="stBaseButton-secondary"] {{
+            border-radius: 9px; opacity: 0.75;
+        }}
+        .st-key-hps_inactive_list [data-testid="stBaseButton-secondary"]:hover {{ opacity: 1; }}
         </style>
         """,
         unsafe_allow_html=True,
     )
 
-    st.title("HPS Tools")
-    st.caption("Pick a tool to get started.")
-
     ACTIVE_TOOLS = [
         {
             "key": "open_tool5",
             "tool": "tool5",
-            "icon": ":material/fact_check:",
+            "icon": "fact_check",
             "title": "Final Property Level P&L",
             "subtitle": "3-way reconciliation",
-            "description": "Check that your P&L, property P&L and GL all match, then export clean data for reporting.",
+            "description": "Upload your P&L reports and GL, check that all the numbers match, then download clean data for reporting.",
         },
         {
             "key": "open_tool3",
             "tool": "tool3",
-            "icon": ":material/receipt_long:",
+            "icon": "receipt_long",
             "title": "Company Expenses",
             "subtitle": "Data prep",
-            "description": "Turn GL expense files into a clean, categorized expense list you can filter and export.",
+            "description": "Upload your GL expense files, sort every expense into a simple category, then download a clean list.",
         },
         {
             "key": "open_tool4",
             "tool": "tool4",
-            "icon": ":material/call_split:",
+            "icon": "call_split",
             "title": "SICB Management",
             "subtitle": "Expense allocation",
-            "description": "Split SICB Management's expenses across properties based on how many units were active each month.",
+            "description": "Share company-wide costs fairly across all properties, based on how many units were active each month.",
         },
     ]
 
@@ -1403,52 +1484,74 @@ if st.session_state.tool is None:
         {
             "key": "open_pnl",
             "tool": "pnl_restructure",
-            "icon": ":material/table_view:",
             "title": "P&L by Property — from Monthly P&L report",
-            "description": "Reshape monthly P&L by Property files into long or wide CSVs.",
+            "description": "Turns the monthly P&L by Property report into a clean table you can download.",
         },
         {
             "key": "open_tool2",
             "tool": "tool2",
-            "icon": ":material/menu_book:",
             "title": "P&L by Property — from GL report",
-            "description": "Build a property P&L from GL Report files, with property merges and owner types.",
+            "description": "Builds a P&L for each property from the GL report, as a table you can download.",
         },
     ]
 
-    st.subheader("Active tools")
-    with st.container(key="hps_active_tools"):
-        cols = st.columns(len(ACTIVE_TOOLS), gap="medium")
-        for col, tool in zip(cols, ACTIVE_TOOLS):
-            with col:
-                with st.container(border=True):
-                    st.markdown(f"#### {tool['icon']} {tool['title']}")
-                    st.caption(tool["subtitle"])
-                    st.write(tool["description"])
-                    if st.button(
-                        "Open",
-                        key=tool["key"],
-                        icon=":material/arrow_forward:",
-                        type="primary",
-                        use_container_width=True,
-                    ):
-                        st.session_state.tool = tool["tool"]
-                        st.rerun()
+    with st.container(key="hps_home"):
 
-    st.write("")
-    st.subheader("Inactive tools")
-    st.caption("No longer in regular use, but still available.")
-    with st.container(key="hps_inactive_tools"):
-        for tool in INACTIVE_TOOLS:
-            with st.container(border=True):
-                text_col, button_col = st.columns([5, 1], vertical_alignment="center")
-                with text_col:
-                    st.markdown(f"**{tool['icon']} {tool['title']}**")
-                    st.caption(tool["description"])
-                with button_col:
-                    if st.button("Open", key=tool["key"], use_container_width=True):
-                        st.session_state.tool = tool["tool"]
-                        st.rerun()
+        st.markdown(
+            '<div class="hps-eyebrow">Happy Palm Stays</div>'
+            '<div class="hps-title">HPS Tools</div>'
+            '<div class="hps-subtitle">Finance and reporting tools. Pick one to get started.</div>',
+            unsafe_allow_html=True,
+        )
+
+        # ── Active tools ──────────────────────────────────────────────────────
+        st.markdown(
+            f'<div class="hps-section">Active tools <span class="hps-count">{len(ACTIVE_TOOLS)}</span></div>',
+            unsafe_allow_html=True,
+        )
+        with st.container(key="hps_active_row"):
+            cols = st.columns(len(ACTIVE_TOOLS), gap="medium")
+            for col, tool in zip(cols, ACTIVE_TOOLS):
+                with col:
+                    with st.container(key=f"hpscard_{tool['key']}"):
+                        st.markdown(
+                            f'<div class="hps-icon"><span class="hps-ms">{tool["icon"]}</span></div>'
+                            f'<div class="hps-card-title">{tool["title"]}</div>'
+                            f'<span class="hps-pill">{tool["subtitle"]}</span>'
+                            f'<div class="hps-card-desc">{tool["description"]}</div>',
+                            unsafe_allow_html=True,
+                        )
+                        if st.button(
+                            "Open tool",
+                            key=tool["key"],
+                            icon=":material/arrow_forward:",
+                            type="primary",
+                            use_container_width=True,
+                        ):
+                            st.session_state.tool = tool["tool"]
+                            st.rerun()
+
+        st.markdown('<div style="height: 2.75rem"></div>', unsafe_allow_html=True)
+
+        # ── Inactive tools ────────────────────────────────────────────────────
+        st.markdown(
+            f'<div class="hps-section">Inactive tools <span class="hps-count">{len(INACTIVE_TOOLS)}</span></div>',
+            unsafe_allow_html=True,
+        )
+        with st.container(key="hps_inactive_list"):
+            for i, tool in enumerate(INACTIVE_TOOLS):
+                with st.container(key=f"{'hpsrowsep' if i else 'hpsrow'}_{tool['key']}"):
+                    text_col, button_col = st.columns([6, 1], vertical_alignment="center")
+                    with text_col:
+                        st.markdown(
+                            f'<p class="hps-row-title">{tool["title"]}<span class="hps-badge-muted">Inactive</span></p>'
+                            f'<p class="hps-row-desc">{tool["description"]}</p>',
+                            unsafe_allow_html=True,
+                        )
+                    with button_col:
+                        if st.button("Open", key=tool["key"], use_container_width=True):
+                            st.session_state.tool = tool["tool"]
+                            st.rerun()
 
 
 ### ── TOOL 1: P&L BY PROPERTY RESTRUCTURE ────────────────────────────────────
